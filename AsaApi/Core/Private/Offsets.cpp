@@ -205,17 +205,23 @@ namespace API
 		bitfields_dump_.swap(bitfields_dump);
 	}
 
+	// Every field accessor and native call in every plugin comes through these functions, so each
+	// does a single hash lookup: find() once, rather than contains() followed by operator[], which
+	// hashed the (typically 80-character) name twice. HandleMissingSymbol never returns.
+
 	DWORD64 Offsets::GetAddress(const void* base, const std::string& name)
 	{
-		if (!offsets_dump_.contains(name))
+		const auto it = offsets_dump_.find(name);
+		if (it == offsets_dump_.end())
 			HandleMissingSymbol(name, EssentialPlugins::SymbolKind::Offset);
 
-		return reinterpret_cast<DWORD64>(base) + static_cast<DWORD64>(offsets_dump_[name]);
+		return reinterpret_cast<DWORD64>(base) + static_cast<DWORD64>(it->second);
 	}
 
 	LPVOID Offsets::GetAddress(const std::string& name)
 	{
-		if (!offsets_dump_.contains(name))
+		const auto it = offsets_dump_.find(name);
+		if (it == offsets_dump_.end())
 		{
 			if (hooks_do_not_throw_)
 			{
@@ -227,12 +233,13 @@ namespace API
 			HandleMissingSymbol(name, EssentialPlugins::SymbolKind::Offset);
 		}
 
-		return reinterpret_cast<LPVOID>(module_base_ + static_cast<DWORD64>(offsets_dump_[name]));
+		return reinterpret_cast<LPVOID>(module_base_ + static_cast<DWORD64>(it->second));
 	}
 
 	LPVOID Offsets::GetDataAddress(const std::string& name)
 	{
-		if (!offsets_dump_.contains(name))
+		const auto it = offsets_dump_.find(name);
+		if (it == offsets_dump_.end())
 		{
 			if (hooks_do_not_throw_)
 			{
@@ -244,7 +251,7 @@ namespace API
 			HandleMissingSymbol(name, EssentialPlugins::SymbolKind::Offset);
 		}
 
-		return reinterpret_cast<LPVOID>(data_base_ + static_cast<DWORD64>(offsets_dump_[name]));
+		return reinterpret_cast<LPVOID>(data_base_ + static_cast<DWORD64>(it->second));
 	}
 
 	BitField Offsets::GetBitField(const void* base, const std::string& name)
@@ -269,10 +276,11 @@ namespace API
 
 	BitField Offsets::GetBitFieldInternal(const void* base, const std::string& name)
 	{
-		if (!bitfields_dump_.contains(name))
+		const auto it = bitfields_dump_.find(name);
+		if (it == bitfields_dump_.end())
 			HandleMissingSymbol(name, EssentialPlugins::SymbolKind::BitField);
 
-		const auto bf = bitfields_dump_[name];
+		const BitField& bf = it->second;
 		auto cf = BitField();
 		cf.bit_position = bf.bit_position;
 		cf.length = bf.length;
