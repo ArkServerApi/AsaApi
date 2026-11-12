@@ -9,6 +9,8 @@
 #include <string.h>
 #include <Tools.h>
 
+#include "ApiConfig.h"
+
 namespace
 {
 	bool PathPartEquals(const std::filesystem::path& part, const std::string& expected)
@@ -163,18 +165,7 @@ namespace API
 {
 	Offsets::Offsets()
 	{
-		try
-		{
-			const std::string config_path = AsaApi::Tools::GetCurrentDir() + "/config.json";
-			std::ifstream f(config_path);
-			if (f.is_open())
-			{
-				nlohmann::json cfg;
-				f >> cfg;
-				hooks_do_not_throw_ = cfg["settings"].value("HooksDoNotThrow", false);
-			}
-		}
-		catch (...) {}
+		hooks_do_not_throw_ = AsaApi::Config::Value(AsaApi::Config::Settings(), "HooksDoNotThrow", false);
 
 		module_base_ = data_base_ = reinterpret_cast<DWORD64>(GetModuleHandle(nullptr));
 

@@ -14,6 +14,7 @@
 #include "../Ark/ApiUtils.h"
 #include "EssentialPlugins.h"
 #include "Requests.h"
+#include "../ApiConfig.h"
 
 namespace API
 {
@@ -25,19 +26,7 @@ namespace API
 
 	nlohmann::json PluginManager::ReadSettingsConfig()
 	{
-		nlohmann::json config = nlohmann::json::object({});
-
-		const std::string config_path = Tools::GetCurrentDir() + "/config.json";
-		std::ifstream file{ config_path };
-		if (!file.is_open())
-		{
-			return config;
-		}
-
-		file >> config;
-		file.close();
-
-		return config;
+		return AsaApi::Config::Root();
 	}
 
 	void PluginManager::LoadAllPlugins()
@@ -95,13 +84,13 @@ namespace API
 		CheckPluginsDependencies();
 
 		// Set auto plugins reloading
-		auto settings = ReadSettingsConfig();
+		const nlohmann::json& settings = AsaApi::Config::Settings();
 
-		enable_plugin_reload_ = settings["settings"].value("AutomaticPluginReloading", false);
+		enable_plugin_reload_ = AsaApi::Config::Value(settings, "AutomaticPluginReloading", false);
 		if (enable_plugin_reload_)
 		{
-			reload_sleep_seconds_ = settings["settings"].value("AutomaticPluginReloadSeconds", 5);
-			save_world_before_reload_ = settings["settings"].value("SaveWorldBeforePluginReload", true);
+			reload_sleep_seconds_ = AsaApi::Config::Value(settings, "AutomaticPluginReloadSeconds", 5);
+			save_world_before_reload_ = AsaApi::Config::Value(settings, "SaveWorldBeforePluginReload", true);
 		}
 
 		Log::GetLog()->info("Loaded all plugins\n");

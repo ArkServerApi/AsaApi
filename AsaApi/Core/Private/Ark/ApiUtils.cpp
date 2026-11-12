@@ -5,6 +5,7 @@
 #include "Ark/AsaApiUtilsMessagingManager.h"
 #include <fstream>
 #include "json.hpp"
+#include "../ApiConfig.h"
 
 namespace AsaApi
 {
@@ -206,16 +207,7 @@ namespace AsaApi
 
 	std::shared_ptr<MessagingManager> ApiUtils::ReadApiMessagingManager()
 	{
-		const std::string config_path = AsaApi::Tools::GetCurrentDir() + "/config.json";
-		std::ifstream file{ config_path };
-		if (!file.is_open())
-			return std::make_shared<MessagingManager>();
-
-		nlohmann::json config;
-		file >> config;
-		file.close();
-
-		std::string messaging_manager_name = config["settings"].value("DefaultMessaging", "Default");
+		const std::string messaging_manager_name = AsaApi::Config::Value(AsaApi::Config::Settings(), "DefaultMessaging", "Default");
 		if (messaging_manager_name == "Default")
 			return std::make_shared<MessagingManager>();
 		else if (messaging_manager_name == "AsaApiUtilsMod")

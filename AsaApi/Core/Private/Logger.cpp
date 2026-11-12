@@ -5,24 +5,14 @@
 #include <Tools.h>
 #include <json.hpp>
 
+#include "ApiConfig.h"
+
 std::string GetLogName()
 {
 	static std::string log_name("-1");
 	if (log_name == "-1")
 	{
-		const std::string config_path = AsaApi::Tools::GetCurrentDir() + "/config.json";
-		std::ifstream file{config_path};
-		if (!file.is_open())
-		{
-			log_name = "";
-			return "";
-		}
-
-		nlohmann::json config;
-		file >> config;
-		file.close();
-
-		log_name = config["settings"].value("StaticLogPath", "");
+		log_name = AsaApi::Config::Value(AsaApi::Config::Settings(), "StaticLogPath", "");
 	}
 
 	return log_name;

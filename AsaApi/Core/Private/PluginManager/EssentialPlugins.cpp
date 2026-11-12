@@ -14,6 +14,7 @@
 #include "../Cache.h"
 #include "../Offsets.h"
 #include "Requests.h"
+#include "../ApiConfig.h"
 
 namespace API::EssentialPlugins
 {
@@ -31,23 +32,13 @@ namespace API::EssentialPlugins
 		{
 			Config result;
 
-			try
-			{
-				const std::string config_path = AsaApi::Tools::GetCurrentDir() + "/config.json";
-				std::ifstream file(config_path);
-				if (!file.is_open())
-					return result;
+			const nlohmann::json& settings = AsaApi::Config::Settings();
 
-				nlohmann::json cfg;
-				file >> cfg;
+			const nlohmann::json& essentials = AsaApi::Config::Object(settings, "EssentialPlugins");
+			if (AsaApi::Config::Value(essentials, "Enable", false))
+				result.essential_plugins = AsaApi::Config::Value(essentials, "Plugins", std::vector<std::string>{});
 
-				const nlohmann::json essentials = cfg["settings"].value("EssentialPlugins", nlohmann::json::object());
-				if (essentials.value("Enable", false))
-					result.essential_plugins = essentials.value("Plugins", std::vector<std::string>{});
-
-				result.webhook_url = cfg["settings"].value("PluginFailureWebhook", "");
-			}
-			catch (...) {}
+			result.webhook_url = AsaApi::Config::Value(settings, "PluginFailureWebhook", "");
 
 			return result;
 		}

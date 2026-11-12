@@ -197,6 +197,9 @@
     <ClInclude Include="Core\Private\Offsets.h">
       <Filter>Source Files\Core\Private</Filter>
     </ClInclude>
+    <ClInclude Include="Core\Private\ApiConfig.h">
+      <Filter>Source Files\Core\Private</Filter>
+    </ClInclude>
     <ClInclude Include="Core\Private\IBaseApi.h">
       <Filter>Source Files\Core\Private</Filter>
     </ClInclude>

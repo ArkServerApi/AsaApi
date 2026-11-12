@@ -16,6 +16,7 @@
 #include <random>
 #include <vector>
 #include "Requests.h"
+#include "..\ApiConfig.h"
 #include <Poco/Exception.h>
 #include <Windows.h>
 #include <minizip/unzip.h>
@@ -256,8 +257,7 @@ namespace API
 
 	bool ArkBaseApi::Init()
 	{
-		nlohmann::json apiConfig = ArkBaseApi::GetConfig();
-		const nlohmann::json autoCacheConfig = apiConfig.value("settings", nlohmann::json::object()).value("AutomaticCacheDownload", nlohmann::json::object());
+		const nlohmann::json& autoCacheConfig = AsaApi::Config::Object(AsaApi::Config::Settings(), "AutomaticCacheDownload");
 		namespace fs = std::filesystem;
 		
 		Log::GetLog()->info("-----------------------------------------------");
@@ -324,11 +324,11 @@ namespace API
 				Log::GetLog()->info("Added DLL search directory: {}", std::filesystem::path(w).string());
 			}
 
-			const bool automaticCacheDownloadEnabled = autoCacheConfig.value("Enable", true);
-			std::string cacheDownloadUrl = autoCacheConfig.value("DownloadCacheURL", defaultCDNUrl);
+			const bool automaticCacheDownloadEnabled = AsaApi::Config::Value(autoCacheConfig, "Enable", true);
+			std::string cacheDownloadUrl = AsaApi::Config::Value(autoCacheConfig, "DownloadCacheURL", std::string(defaultCDNUrl));
 			if (!cacheDownloadUrl.empty() && cacheDownloadUrl.back() != '/')
 				cacheDownloadUrl.push_back('/');
-			std::vector<std::string> cacheDownloadUrls = autoCacheConfig.value("DownloadCacheURLs", std::vector<std::string>{
+			std::vector<std::string> cacheDownloadUrls = AsaApi::Config::Value(autoCacheConfig, "DownloadCacheURLs", std::vector<std::string>{
 				"https://cdn.pelayori.com/cache/",
 				"https://cdn.shadowhunter.co.za/cache/",
 				"https://cdn.shadowhunter-systems.co.za/cache/"
@@ -587,16 +587,8 @@ namespace API
 
 	nlohmann::json ArkBaseApi::GetConfig()
 	{
-		const std::string config_path = AsaApi::Tools::GetCurrentDir() + "/config.json";
-		std::ifstream file{ config_path };
-		if (!file.is_open())
-			return false;
-
-		nlohmann::json config;
-		file >> config;
-		file.close();
-
-		return config;
+		// An empty object when config.json is missing or unreadable (this used to return false).
+		return AsaApi::Config::Root();
 	}
 
 	bool ArkBaseApi::DownloadCacheFiles(

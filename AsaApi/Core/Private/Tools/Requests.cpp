@@ -6,6 +6,7 @@
 #include <Requests.h>
 #include "../IBaseApi.h"
 #include "../Ark/ArkBaseApi.h"
+#include "../ApiConfig.h"
 
 #include <array>
 #include <atomic>
@@ -324,20 +325,12 @@ namespace API
 	Requests::Requests()
 		: pimpl{ std::make_unique<impl>() }
 	{
-		const nlohmann::json config = dynamic_cast<ArkBaseApi&>(*game_api).GetConfig();
-
 		// The shipped config.json has SuppressHttpErrors under "settings". The root is still
 		// checked afterwards because that is the only place this used to be read from.
-		// GetConfig() returns a non-object when config.json is missing, hence the is_object checks.
-		suppress_errors = false;
-		if (config.is_object())
-		{
-			const auto settings = config.find("settings");
-			if (settings != config.end() && settings->is_object() && settings->contains("SuppressHttpErrors"))
-				suppress_errors = settings->value("SuppressHttpErrors", false);
-			else
-				suppress_errors = config.value("SuppressHttpErrors", false);
-		}
+		const nlohmann::json& settings = AsaApi::Config::Settings();
+		suppress_errors = settings.contains("SuppressHttpErrors")
+			? AsaApi::Config::Value(settings, "SuppressHttpErrors", false)
+			: AsaApi::Config::Value(AsaApi::Config::Root(), "SuppressHttpErrors", false);
 
 		Poco::Net::initializeSSL();
 		Poco::SharedPtr<Poco::Net::InvalidCertificateHandler> ptrCert = new Poco::Net::RejectCertificateHandler(false);

@@ -12,6 +12,7 @@
 #include <chrono>
 #include <json.hpp>
 #include <Tools.h>
+#include "ApiConfig.h"
 
 namespace
 {
@@ -398,18 +399,7 @@ namespace API
 	{
 		DetourSetRetainRegions(TRUE);
 
-		try
-		{
-			const std::string config_path = AsaApi::Tools::GetCurrentDir() + "/config.json";
-			std::ifstream f(config_path);
-			if (f.is_open())
-			{
-				nlohmann::json cfg;
-				f >> cfg;
-				extended_debug_ = cfg["settings"].value("ExtendedDebug", false);
-			}
-		}
-		catch (...) {}
+		extended_debug_ = AsaApi::Config::Value(AsaApi::Config::Settings(), "ExtendedDebug", false);
 	}
 
 	bool Hooks::SetHookInternal(const std::string& func_name, LPVOID detour, LPVOID* original)

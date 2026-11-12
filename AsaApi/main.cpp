@@ -1,6 +1,7 @@
 #include "Logger/Logger.h"
 #include "..\Private\IBaseApi.h"
 #include "..\Private\Ark\ArkBaseApi.h"
+#include "..\Private\ApiConfig.h"
 
 #include "Tools.h"
 #include <filesystem>
@@ -37,16 +38,8 @@ DWORD GetParentProcessId()
 
 bool AttachToParent()
 {
-	const std::string config_path = AsaApi::Tools::GetCurrentDir() + "/config.json";
-	std::ifstream file{ config_path };
-	if (!file.is_open())
-		return false;
-
-	nlohmann::json config;
-	file >> config;
-	file.close();
-
-	return config["settings"].value("AttachToParent", true);
+	// Runs before the logger exists; a config problem is reported once it does (see Init).
+	return AsaApi::Config::Value(AsaApi::Config::Settings(), "AttachToParent", true);
 }
 
 void OpenConsole()
@@ -65,22 +58,13 @@ void OpenConsole()
 
 void DeleteOldLogFiles()
 {
-	const std::string config_path = AsaApi::Tools::GetCurrentDir() + "/config.json";
-	std::ifstream file{ config_path };
-	if (!file.is_open())
-		return;
-
-	nlohmann::json config;
-	file >> config;
-	file.close();
-
-	const nlohmann::json deleteOldLogs = config.value("settings", nlohmann::json::object()).value("DeleteOldLogs", nlohmann::json::object());
-	if (deleteOldLogs.value("Enable", false) == false)
+	const nlohmann::json& deleteOldLogs = AsaApi::Config::Object(AsaApi::Config::Settings(), "DeleteOldLogs");
+	if (!AsaApi::Config::Value(deleteOldLogs, "Enable", false))
 		return;
 
 	const std::string folderPath = API::Tools::GetCurrentDir() + "\\logs";
 	// MaxAge (hours) sits next to Enable under settings.DeleteOldLogs
-	const int maxAgeInSeconds = deleteOldLogs.value("MaxAge", 24) * 3600;
+	const int maxAgeInSeconds = AsaApi::Config::Value(deleteOldLogs, "MaxAge", 24) * 3600;
 
 	for (const auto& entry : std::filesystem::directory_iterator(folderPath)) {
 		if (entry.is_regular_file()) {
@@ -119,6 +103,14 @@ void Init()
 	}
 
 	Log::Get().Init("API");
+
+	if (!AsaApi::Config::LoadProblem().empty())
+	{
+		if (AsaApi::Config::LoadFailed())
+			Log::GetLog()->error(AsaApi::Config::LoadProblem());
+		else
+			Log::GetLog()->warn(AsaApi::Config::LoadProblem());
+	}
 
 	DeleteOldLogFiles();
 
