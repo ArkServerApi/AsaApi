@@ -20,12 +20,84 @@
 #include <Poco/Exception.h>
 #include <Windows.h>
 #include <minizip/unzip.h>
-#include <minizip/iowin32.h>
+#include <cstdio>
 
 namespace API
 {
 	namespace
 	{
+		// minizip file callbacks that open the archive by its wide (UTF-16) path. minizip's own
+		// Win32 callbacks (iowin32, fill_win32_filefunc64W) are no longer built by the vcpkg port
+		// as of 1.3.2, and its default fopen-based callbacks take a narrow path, which would break
+		// installs in folders with non-ASCII names.
+		voidpf ZCALLBACK ZipOpenWide(voidpf, const void* filename, int mode)
+		{
+			const wchar_t* access = nullptr;
+			if ((mode & ZLIB_FILEFUNC_MODE_READWRITEFILTER) == ZLIB_FILEFUNC_MODE_READ)
+				access = L"rb";
+			else if (mode & ZLIB_FILEFUNC_MODE_EXISTING)
+				access = L"r+b";
+			else if (mode & ZLIB_FILEFUNC_MODE_CREATE)
+				access = L"wb";
+
+			FILE* file = nullptr;
+			if (filename == nullptr || access == nullptr
+				|| _wfopen_s(&file, static_cast<const wchar_t*>(filename), access) != 0)
+				return nullptr;
+			return file;
+		}
+
+		uLong ZCALLBACK ZipRead(voidpf, voidpf stream, void* buf, uLong size)
+		{
+			return static_cast<uLong>(std::fread(buf, 1, size, static_cast<FILE*>(stream)));
+		}
+
+		uLong ZCALLBACK ZipWrite(voidpf, voidpf stream, const void* buf, uLong size)
+		{
+			return static_cast<uLong>(std::fwrite(buf, 1, size, static_cast<FILE*>(stream)));
+		}
+
+		ZPOS64_T ZCALLBACK ZipTell(voidpf, voidpf stream)
+		{
+			const __int64 position = _ftelli64(static_cast<FILE*>(stream));
+			return position < 0 ? static_cast<ZPOS64_T>(-1) : static_cast<ZPOS64_T>(position);
+		}
+
+		long ZCALLBACK ZipSeek(voidpf, voidpf stream, ZPOS64_T offset, int origin)
+		{
+			int whence;
+			switch (origin)
+			{
+			case ZLIB_FILEFUNC_SEEK_SET: whence = SEEK_SET; break;
+			case ZLIB_FILEFUNC_SEEK_CUR: whence = SEEK_CUR; break;
+			case ZLIB_FILEFUNC_SEEK_END: whence = SEEK_END; break;
+			default: return -1;
+			}
+			return _fseeki64(static_cast<FILE*>(stream), static_cast<__int64>(offset), whence) == 0 ? 0 : -1;
+		}
+
+		int ZCALLBACK ZipClose(voidpf, voidpf stream)
+		{
+			return std::fclose(static_cast<FILE*>(stream));
+		}
+
+		int ZCALLBACK ZipError(voidpf, voidpf stream)
+		{
+			return std::ferror(static_cast<FILE*>(stream));
+		}
+
+		void FillWideFileFunctions(zlib_filefunc64_def* functions)
+		{
+			functions->zopen64_file = ZipOpenWide;
+			functions->zread_file = ZipRead;
+			functions->zwrite_file = ZipWrite;
+			functions->ztell64_file = ZipTell;
+			functions->zseek64_file = ZipSeek;
+			functions->zclose_file = ZipClose;
+			functions->zerror_file = ZipError;
+			functions->opaque = nullptr;
+		}
+
 		constexpr std::size_t cache_metadata_version = 1;
 		constexpr std::size_t usable_cache_retry_attempts = 3;
 
@@ -638,7 +710,7 @@ namespace API
 		}
 
 		zlib_filefunc64_def fileFunctions{};
-		fill_win32_filefunc64W(&fileFunctions);
+		FillWideFileFunctions(&fileFunctions);
 		unzFile archive = unzOpen2_64(localFile.c_str(), &fileFunctions);
 		bool currentFileOpen = false;
 		auto failExtraction = [&]()
