@@ -43,6 +43,10 @@ namespace API
 			std::filesystem::path bitfieldsFile;
 			bool filesValid = false;
 			bool usable = false;
+			// Filled by InspectLocalCache while verifying the files, so a usable local cache is not
+			// read and parsed a second time when it is loaded. Empty for a freshly downloaded cache.
+			std::unordered_map<std::string, intptr_t> offsets;
+			std::unordered_map<std::string, BitField> bitfields;
 		};
 
 		std::string Trim(std::string value)
@@ -171,8 +175,17 @@ namespace API
 
 			state.offsetsFile = state.cacheDirectory / "cached_offsets.cache";
 			state.bitfieldsFile = state.cacheDirectory / "cached_bitfields.cache";
-			state.filesValid = Cache::validateSerializedMap<intptr_t>(state.offsetsFile)
-				&& Cache::validateSerializedMap<BitField>(state.bitfieldsFile);
+			// Verifying a cache file means parsing all of it, so keep the result for loading.
+			state.offsets = Cache::readSerializedMap<intptr_t>(state.offsetsFile);
+			if (!state.offsets.empty())
+				state.bitfields = Cache::readSerializedMap<BitField>(state.bitfieldsFile);
+
+			state.filesValid = !state.offsets.empty() && !state.bitfields.empty();
+			if (!state.filesValid)
+			{
+				state.offsets.clear();
+				state.bitfields.clear();
+			}
 			state.usable = state.filesValid;
 			return state;
 		}
@@ -500,11 +513,23 @@ namespace API
 					}
 				}
 
-				Log::GetLog()->info("Reading cached offsets");
-				offsets_dump = Cache::deserializeMap<intptr_t>(selectedCache.offsetsFile);
+				if (!selectedCache.offsets.empty() && !selectedCache.bitfields.empty())
+				{
+					// Already parsed while the local cache was verified.
+					offsets_dump = std::move(selectedCache.offsets);
+					bitfields_dump = std::move(selectedCache.bitfields);
+				}
+				else
+				{
+					Log::GetLog()->info("Reading cached offsets");
+					offsets_dump = Cache::deserializeMap<intptr_t>(selectedCache.offsetsFile);
 
-				Log::GetLog()->info("Reading cached bitfields");
-				bitfields_dump = Cache::deserializeMap<BitField>(selectedCache.bitfieldsFile);
+					Log::GetLog()->info("Reading cached bitfields");
+					bitfields_dump = Cache::deserializeMap<BitField>(selectedCache.bitfieldsFile);
+				}
+
+				Log::GetLog()->info("Loaded {} cached offsets and {} cached bitfields",
+					offsets_dump.size(), bitfields_dump.size());
 
 				if (!offsets_dump.empty() && !bitfields_dump.empty())
 				{

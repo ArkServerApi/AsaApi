@@ -7,6 +7,9 @@
 #include <filesystem>
 #include <iostream>
 #include <fstream>
+#include <algorithm>
+#include <cstring>
+#include <string>
 
 namespace Cache
 {
@@ -16,58 +19,96 @@ namespace Cache
 
 	std::string readFromFile(const std::filesystem::path& filename);
 
+	// Reads a cache map written by serializeMap. Returns an empty map if the file is missing,
+	// unreadable, malformed, holds a duplicate key, or holds no entries; when problem is given it
+	// receives a message for the first three cases (a malformed file is reported only by the empty
+	// result, as before).
+	//
+	// The file is read into memory in one call and parsed from there: reading it a few bytes at a
+	// time through the stream was the slow part for a cache of several hundred thousand entries.
 	template <typename T>
-	bool validateSerializedMap(const std::filesystem::path& filename)
+	std::unordered_map<std::string, T> readSerializedMap(const std::filesystem::path& filename, std::string* problem = nullptr)
 	{
+		std::unordered_map<std::string, T> data;
 		std::error_code error;
 		if (!std::filesystem::is_regular_file(filename, error) || error)
-			return false;
+		{
+			if (problem)
+				*problem = "Cache map is missing or invalid: " + filename.string();
+			return data;
+		}
 
 		const auto fileSize = std::filesystem::file_size(filename, error);
 		if (error || fileSize == 0)
-			return false;
-
-		std::ifstream file(filename, std::ios::binary);
-		if (!file.is_open())
-			return false;
+		{
+			if (problem)
+				*problem = "Cache map is empty or unreadable: " + filename.string();
+			return data;
+		}
 
 		constexpr std::uintmax_t maxKeySize = 1024 * 1024;
 		constexpr std::size_t maxEntryCount = 5'000'000;
-		std::uintmax_t bytesRemaining = fileSize;
-		std::size_t entryCount = 0;
-		std::unordered_set<std::string> keys;
+		// Far above any real cache (97.18: 67 MB); stops a corrupt size from forcing a huge allocation.
+		constexpr std::uintmax_t maxFileSize = 2ull * 1024 * 1024 * 1024;
+		if (fileSize > maxFileSize)
+			return data;
 
-		while (bytesRemaining > 0)
+		std::ifstream file(filename, std::ios::binary);
+		if (!file.is_open())
 		{
-			if (bytesRemaining < sizeof(std::size_t))
-				return false;
-
-			std::size_t keySize = 0;
-			if (!file.read(reinterpret_cast<char*>(&keySize), sizeof(keySize)))
-				return false;
-			bytesRemaining -= sizeof(keySize);
-
-			if (keySize == 0 || keySize > maxKeySize || keySize > bytesRemaining)
-				return false;
-			bytesRemaining -= keySize;
-
-			if (bytesRemaining < sizeof(T))
-				return false;
-
-			std::string key(keySize, '\0');
-			if (!file.read(key.data(), static_cast<std::streamsize>(keySize)) || !keys.emplace(std::move(key)).second)
-				return false;
-
-			T value{};
-			if (!file.read(reinterpret_cast<char*>(&value), sizeof(T)))
-				return false;
-			bytesRemaining -= sizeof(T);
-			++entryCount;
-			if (entryCount > maxEntryCount)
-				return false;
+			if (problem)
+				*problem = "Error opening cache map for reading: " + filename.string();
+			return data;
 		}
 
-		return entryCount > 0;
+		std::string buffer(static_cast<std::size_t>(fileSize), '\0');
+		if (!file.read(buffer.data(), static_cast<std::streamsize>(buffer.size())))
+			return {};
+		file.close();
+
+		// Real keys average about 80 bytes; guessing shorter reserves slightly more than needed,
+		// which avoids rehashing the table while it fills.
+		data.reserve((std::min)(maxEntryCount, static_cast<std::size_t>(fileSize / (sizeof(std::size_t) + 64 + sizeof(T))) + 1));
+
+		const char* cursor = buffer.data();
+		const char* const end = cursor + buffer.size();
+		while (cursor < end)
+		{
+			std::size_t remaining = static_cast<std::size_t>(end - cursor);
+			if (remaining < sizeof(std::size_t))
+				return {};
+
+			std::size_t keySize = 0;
+			std::memcpy(&keySize, cursor, sizeof(keySize));
+			cursor += sizeof(keySize);
+			remaining -= sizeof(keySize);
+
+			if (keySize == 0 || keySize > maxKeySize || keySize > remaining)
+				return {};
+			remaining -= keySize;
+			if (remaining < sizeof(T))
+				return {};
+
+			std::string key(cursor, keySize);
+			cursor += keySize;
+
+			T value{};
+			std::memcpy(&value, cursor, sizeof(T));
+			cursor += sizeof(T);
+
+			if (!data.emplace(std::move(key), value).second)
+				return {};
+			if (data.size() > maxEntryCount)
+				return {};
+		}
+
+		return data;
+	}
+
+	template <typename T>
+	bool validateSerializedMap(const std::filesystem::path& filename)
+	{
+		return !readSerializedMap<T>(filename).empty();
 	}
 
 	template <typename T>
@@ -94,61 +135,10 @@ namespace Cache
 	template <typename T>
 	std::unordered_map<std::string, T> deserializeMap(const std::filesystem::path& filename)
 	{
-		std::unordered_map<std::string, T> data;
-		std::error_code error;
-		if (!std::filesystem::is_regular_file(filename, error) || error)
-		{
-			Log::GetLog()->error("Cache map is missing or invalid: " + filename.string());
-			return data;
-		}
-
-		const auto fileSize = std::filesystem::file_size(filename, error);
-		if (error || fileSize == 0)
-		{
-			Log::GetLog()->error("Cache map is empty or unreadable: " + filename.string());
-			return data;
-		}
-
-		std::ifstream file(filename, std::ios::binary);
-		if (!file.is_open())
-		{
-			Log::GetLog()->error("Error opening cache map for reading: " + filename.string());
-			return data;
-		}
-
-		constexpr std::uintmax_t maxKeySize = 1024 * 1024;
-		constexpr std::size_t maxEntryCount = 5'000'000;
-		std::uintmax_t bytesRemaining = fileSize;
-		while (bytesRemaining > 0)
-		{
-			if (bytesRemaining < sizeof(std::size_t))
-				return {};
-
-			std::size_t keySize = 0;
-			if (!file.read(reinterpret_cast<char*>(&keySize), sizeof(keySize)))
-				return {};
-			bytesRemaining -= sizeof(keySize);
-			if (keySize == 0 || keySize > maxKeySize || keySize > bytesRemaining)
-				return {};
-			bytesRemaining -= keySize;
-			if (bytesRemaining < sizeof(T))
-				return {};
-
-			std::string key(keySize, '\0');
-			if (!file.read(key.data(), static_cast<std::streamsize>(keySize)))
-				return {};
-
-			T value{};
-			if (!file.read(reinterpret_cast<char*>(&value), sizeof(T)))
-				return {};
-			bytesRemaining -= sizeof(T);
-
-			if (!data.emplace(std::move(key), value).second)
-				return {};
-			if (data.size() > maxEntryCount)
-				return {};
-		}
-
+		std::string problem;
+		std::unordered_map<std::string, T> data = readSerializedMap<T>(filename, &problem);
+		if (!problem.empty())
+			Log::GetLog()->error(problem);
 		return data;
 	}
 
