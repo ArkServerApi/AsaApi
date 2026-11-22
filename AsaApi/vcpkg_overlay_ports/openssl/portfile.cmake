@@ -20,8 +20,6 @@ vcpkg_from_github(
         windows/install-programs.diff # https://github.com/openssl/openssl/issues/28744
         unix/android-cc.patch
         unix/move-openssldir.patch
-        unix/no-empty-dirs.patch
-        unix/no-static-libs-for-shared.patch
 )
 
 vcpkg_list(SET CONFIGURE_OPTIONS
