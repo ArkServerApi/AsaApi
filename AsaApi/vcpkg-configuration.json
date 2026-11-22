@@ -1,3 +1,8 @@
 {
-    "overlay-triplets": ["./vcpkg_custom_triplets"]
-  }
+  "overlay-triplets": [
+    "./vcpkg_custom_triplets"
+  ],
+  "overlay-ports": [
+    "./vcpkg_overlay_ports"
+  ]
+}
