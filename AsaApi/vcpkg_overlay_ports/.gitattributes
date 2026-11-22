@@ -1,0 +1,2 @@
+# Keep port files byte-for-byte: patches must stay LF to apply to the LF source archive.
+* -text
