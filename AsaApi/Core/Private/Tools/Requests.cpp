@@ -23,6 +23,10 @@
 #include <variant>
 #include <wincrypt.h>
 
+// The API headers above turn C4191 back on (UE compiler setup); OpenSSL and Poco cast generic function
+// pointers on purpose
+#pragma warning(disable : 4191)
+
 #include <openssl/err.h>
 #include <openssl/ssl.h>
 #include <openssl/x509.h>

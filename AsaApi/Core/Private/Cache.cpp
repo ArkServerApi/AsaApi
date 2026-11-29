@@ -7,7 +7,11 @@
 #include <string>
 #include <cstdint>
 #include <filesystem>
+// OpenSSL casts its generic dispatch function pointers on purpose; the UE headers above turn C4191 on
+#pragma warning(push)
+#pragma warning(disable : 4191)
 #include <openssl/evp.h>
+#pragma warning(pop)
 
 namespace Cache
 {
