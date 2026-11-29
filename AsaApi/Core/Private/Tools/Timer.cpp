@@ -97,7 +97,9 @@ namespace API
 			Log::GetLog()->info("Async timer '{}' started by {} (every {} s)", identifier.ToString(), moduleName.ToString(),
 				execution_interval);
 
-			std::thread([timer, callback, execution_interval, execution_counter]() mutable
+			// Own non-const copy of the callback (a plain capture of the const& parameter would be const), so the
+			// thread can release it below
+			std::thread([timer, callback = std::function<void()>(callback), execution_interval, execution_counter]() mutable
 				{
 					{
 						std::lock_guard<std::mutex> lock(timer->mutex);
