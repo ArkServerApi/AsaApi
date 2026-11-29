@@ -1,5 +1,9 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
+// UE's Platform.h defines TEXT, then winnt.h (pulled in further down) defines it again. Both expand to a
+// wide string literal in this Unicode build, so the redefinition warning is noise.
+#pragma warning(disable : 4005)
+
 #include "Containers/Array.h"
 #include "Containers/StringConv.h"
 #include "Containers/UnrealString.h"
