@@ -101,7 +101,7 @@ namespace API
 
 		const auto dll_get_class_object =
 			reinterpret_cast<HRESULT(WINAPI*)(REFCLSID, REFIID, LPVOID)>(
-				GetProcAddress(h_module, "DllGetClassObject"));
+				reinterpret_cast<void*>(GetProcAddress(h_module, "DllGetClassObject")));
 		if (dll_get_class_object == nullptr)
 		{
 			throw std::runtime_error("Can't find DllGetClassObject. Error code - " + std::to_string(GetLastError()));
