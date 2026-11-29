@@ -17,8 +17,8 @@ namespace API
 	struct Plugin
 	{
 		Plugin(HINSTANCE h_module, std::string name, std::string full_name,
-		       std::string description, float version, float min_api_version,
-		       std::vector<std::string> dependencies, bool prevent_unloading)
+			   std::string description, float version, float min_api_version,
+			   std::vector<std::string> dependencies, bool prevent_unloading)
 			: h_module(h_module),
 			  name(std::move(name)),
 			  full_name(std::move(full_name)),
@@ -89,7 +89,6 @@ namespace API
 		~PluginManager() = default;
 
 		static nlohmann::json ReadPluginInfo(const std::string& plugin_name);
-		static nlohmann::json ReadSettingsConfig();
 
 		void CleanupModuleArtifacts(HINSTANCE h_module, const std::string& full_dll_path);
 		void EvictFailedPlugin(HINSTANCE h_module, const std::string& plugin_name, const std::string& full_dll_path);
@@ -99,7 +98,6 @@ namespace API
 
 		void DetectPluginChanges();
 
-		void MovePDB(const std::string& pluginname);
 
 		std::vector<std::shared_ptr<Plugin>> loaded_plugins_;
 

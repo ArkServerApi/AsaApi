@@ -247,13 +247,13 @@ namespace API
 			return !IsHTTPS(currentUri) || IsHTTPS(nextUri);
 		}
 
-		std::optional<HMODULE> TryGetModuleHandleFromAddress(void *address) 
+		std::optional<HMODULE> TryGetModuleHandleFromAddress(void *address)
 		{
-    		HMODULE HModule = nullptr;
-			
+			HMODULE HModule = nullptr;
+
 			if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | 	GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)address, &HModule))
 			{
-        		return HModule;
+				return HModule;
 			}
 
 			MEMORY_BASIC_INFORMATION mbi{};
@@ -264,40 +264,40 @@ namespace API
 				return reinterpret_cast<HMODULE>(mbi.AllocationBase);
 			}
 
-    		return std::nullopt;
+			return std::nullopt;
 		}
 
 		std::function<void(bool, std::string, std::unordered_map<std::string, std::string>)> DeprecatedCallbackAdapter(std::function<void(bool, std::string)> callback2Args)
 		{
 			auto callback3Args = [cb = std::move(callback2Args)](bool success, std::string result, std::unordered_map<std::string, std::string> /* Unused response headers */){
-				cb(success, std::move(result));				
+				cb(success, std::move(result));
 			};
 
 			return callback3Args;
-		}		
+		}
 
 		using CallbackVariant = std::variant<std::function<void(bool, std::string)>, std::function<void(bool, std::string, std::unordered_map<std::string, std::string>)>>;
 	}  // namespace
-	
+
 	class Requests::impl
 	{
 		public:
 		uint64_t RegisterCallback(CallbackVariant callback, HMODULE callingPlugin);
-    	void EnqueueResult(std::string result, std::unordered_map<std::string, std::string> headers, uint64_t id, bool success);
-    	void EnqueueResult(std::string result, uint64_t id, bool success);
+		void EnqueueResult(std::string result, std::unordered_map<std::string, std::string> headers, uint64_t id, bool success);
+		void EnqueueResult(std::string result, uint64_t id, bool success);
 		void UnregisterCallbacksForModule(HMODULE pluginModule);
-		
-    	bool LaunchGet(const std::string& url, const std::function<void(bool, std::string)>& callback, std::vector<std::string> headers, long connectionTimeout, long receiveTimeout, long sendTimeout, bool suppressErrors, HMODULE pluginModule);
-    	bool LaunchPost(const std::string &url, const std::function<void(bool, std::string, std::unordered_map<std::string, std::string>)> &callback, const std::string &post_data, const std::string &content_type, std::vector<std::string> headers, long connectionTimeout, long receiveTimeout, long sendTimeout, bool suppressErrors, HMODULE pluginModule);
-    	bool LaunchPostForm(const std::string& url, const std::function<void(bool, std::string, std::unordered_map<std::string, std::string>)>& callback, const std::vector<std::string>& post_ids, const std::vector<std::string>& post_data, std::vector<std::string> headers, long connectionTimeout, long receiveTimeout, long sendTimeout, bool suppressErrors, HMODULE pluginModule);
-    	bool LaunchPatch(const std::string &url, const std::function<void(bool, std::string)> &callback, const std::string &patch_data, const std::string &content_type, std::vector<std::string> headers, long connectionTimeout, long receiveTimeout, long sendTimeout, bool suppressErrors, HMODULE pluginModule);
-    	bool LaunchDelete(const std::string &url, const std::function<void(bool, std::string)> &callback, std::vector<std::string> headers, long connectionTimeout, long receiveTimeout, long sendTimeout, bool suppressErrors, HMODULE pluginModule);
-		
+
+		bool LaunchGet(const std::string& url, const std::function<void(bool, std::string)>& callback, std::vector<std::string> headers, long connectionTimeout, long receiveTimeout, long sendTimeout, bool suppressErrors, HMODULE pluginModule);
+		bool LaunchPost(const std::string &url, const std::function<void(bool, std::string, std::unordered_map<std::string, std::string>)> &callback, const std::string &post_data, const std::string &content_type, std::vector<std::string> headers, long connectionTimeout, long receiveTimeout, long sendTimeout, bool suppressErrors, HMODULE pluginModule);
+		bool LaunchPostForm(const std::string& url, const std::function<void(bool, std::string, std::unordered_map<std::string, std::string>)>& callback, const std::vector<std::string>& post_ids, const std::vector<std::string>& post_data, std::vector<std::string> headers, long connectionTimeout, long receiveTimeout, long sendTimeout, bool suppressErrors, HMODULE pluginModule);
+		bool LaunchPatch(const std::string &url, const std::function<void(bool, std::string)> &callback, const std::string &patch_data, const std::string &content_type, std::vector<std::string> headers, long connectionTimeout, long receiveTimeout, long sendTimeout, bool suppressErrors, HMODULE pluginModule);
+		bool LaunchDelete(const std::string &url, const std::function<void(bool, std::string)> &callback, std::vector<std::string> headers, long connectionTimeout, long receiveTimeout, long sendTimeout, bool suppressErrors, HMODULE pluginModule);
+
 		Poco::Net::HTTPRequest ConstructRequest(const std::string& url, Poco::Net::HTTPClientSession*& session, const std::vector<std::string>& headers, const std::string& request_type, long connectionTimeout, long receiveTimeout, long sendTimeout);
 		std::string GetResponse(Poco::Net::HTTPClientSession* session, Poco::Net::HTTPResponse& response); std::unordered_map<std::string, std::string> GetResponseHeaders(Poco::Net::HTTPResponse& response);
 		void LogRequestError(const std::string& url, const Poco::Exception& exc);
 		void LogRequestError(const std::string& url, const char* what);
-			
+
 		void Update();
 		private:
 		struct RequestData {
@@ -309,15 +309,15 @@ namespace API
 
 		struct CallbackEntry {
 			CallbackVariant callback;
-		    HMODULE pluginModule;
+			HMODULE pluginModule;
 		};
-	
 
-    	std::unordered_map<uint64_t, CallbackEntry> CallbacksMap_;
+
+		std::unordered_map<uint64_t, CallbackEntry> CallbacksMap_;
 		std::vector<RequestData> RequestsVec_;
 		std::mutex RequestMutex_;
 		std::mutex CallbackMutex_;
-    	std::atomic<uint64_t> NextId_{1}; // 0 is an internal sentinel
+		std::atomic<uint64_t> NextId_{1}; // 0 is an internal sentinel
 	};
 
 	// --- PIMPL ---
@@ -423,23 +423,23 @@ namespace API
 
 	std::string Requests::impl::GetResponse(Poco::Net::HTTPClientSession* session, Poco::Net::HTTPResponse& response)
 	{
-		std::string result = "";
+		std::string response_body = "";
 		std::istream& rs = session->receiveResponse(response);
 
 		if (response.getStatus() == Poco::Net::HTTPResponse::HTTP_OK)
 		{
 			std::ostringstream oss;
 			Poco::StreamCopier::copyStream(rs, oss);
-			result = oss.str();
+			response_body = oss.str();
 		}
 		else
 		{
 			Poco::NullOutputStream null;
 			Poco::StreamCopier::copyStream(rs, null);
-			result = std::to_string(response.getStatus()) + " " + response.getReason();
+			response_body = std::to_string(response.getStatus()) + " " + response.getReason();
 		}
 
-		return result;
+		return response_body;
 	}
 
 	std::unordered_map<std::string, std::string> Requests::impl::GetResponseHeaders(Poco::Net::HTTPResponse& response)
@@ -454,13 +454,13 @@ namespace API
 		return headers;
 	}
 
-	void Requests::impl::EnqueueResult(std::string result, uint64_t callbackId, bool success) 
+	void Requests::impl::EnqueueResult(std::string result, uint64_t callbackId, bool success)
 	{
 		std::lock_guard<std::mutex> Guard(RequestMutex_);
-	    RequestsVec_.push_back({success, std::move(result), {}, callbackId});
+		RequestsVec_.push_back({success, std::move(result), {}, callbackId});
 	}
 
-	void Requests::impl::EnqueueResult(std::string result, std::unordered_map<std::string, std::string> headers, uint64_t callbackId, bool success) 
+	void Requests::impl::EnqueueResult(std::string result, std::unordered_map<std::string, std::string> headers, uint64_t callbackId, bool success)
 	{
 		std::lock_guard<std::mutex> Guard(RequestMutex_);
 		RequestsVec_.push_back({success, std::move(result), std::move(headers), callbackId});
@@ -488,7 +488,7 @@ namespace API
 
 	void Requests::UnregisterCallbacksForModule(HMODULE pluginModule)
 	{
-	    pimpl->UnregisterCallbacksForModule(pluginModule);
+		pimpl->UnregisterCallbacksForModule(pluginModule);
 	}
 
     // --- GET REQUESTS ---
@@ -497,37 +497,37 @@ namespace API
 	{
 		const uint64_t callbackId = RegisterCallback(callback, pluginModule);
 
-    	std::thread([this, url, headers, connectionTimeout, receiveTimeout, sendTimeout, suppressErrors, callbackId] {
-    	    std::string Result = "";
-    	    Poco::Net::HTTPResponse response(Poco::Net::HTTPResponse::HTTP_BAD_REQUEST);
-    	    Poco::Net::HTTPClientSession *session = nullptr;
+		std::thread([this, url, headers, connectionTimeout, receiveTimeout, sendTimeout, suppressErrors, callbackId] {
+			std::string Result = "";
+			Poco::Net::HTTPResponse response(Poco::Net::HTTPResponse::HTTP_BAD_REQUEST);
+			Poco::Net::HTTPClientSession *session = nullptr;
 
-    	    try {
-    	        Poco::Net::HTTPRequest &&request =
-    	            ConstructRequest(url, session, headers, Poco::Net::HTTPRequest::HTTP_GET, 	connectionTimeout, receiveTimeout, sendTimeout);
+			try {
+				Poco::Net::HTTPRequest &&request =
+					ConstructRequest(url, session, headers, Poco::Net::HTTPRequest::HTTP_GET, 	connectionTimeout, receiveTimeout, sendTimeout);
 
-    	        session->sendRequest(request);
-    	        Result = GetResponse(session, response);
-    	    } catch (const Poco::Exception &exc) {
-    	        if (!suppressErrors) LogRequestError(url, exc);
-    	    }
-    	    catch (const std::exception& exc)
-    	    {
-    	    	if (!suppressErrors)
-    	    		LogRequestError(url, exc.what());
-    	    }
-    	    catch (...)
-    	    {
-    	    	if (!suppressErrors)
-    	    		LogRequestError(url, "unknown exception");
-    	    }
+				session->sendRequest(request);
+				Result = GetResponse(session, response);
+			} catch (const Poco::Exception &exc) {
+				if (!suppressErrors) LogRequestError(url, exc);
+			}
+			catch (const std::exception& exc)
+			{
+				if (!suppressErrors)
+					LogRequestError(url, exc.what());
+			}
+			catch (...)
+			{
+				if (!suppressErrors)
+					LogRequestError(url, "unknown exception");
+			}
 
-    	    const bool success = (int)response.getStatus() >= 200 && (int)response.getStatus() < 300;
+			const bool success = (int)response.getStatus() >= 200 && (int)response.getStatus() < 300;
 
-    	    EnqueueResult(std::move(Result), callbackId, success);
-    	    delete session;
-    	    session = nullptr;
-    	}).detach();
+			EnqueueResult(std::move(Result), callbackId, success);
+			delete session;
+			session = nullptr;
+		}).detach();
 
 		return true;
 	}
@@ -535,11 +535,11 @@ namespace API
 	bool Requests::CreateGetRequest(const std::string& url, const std::function<void(bool, std::string)>& callback, std::vector<std::string> headers)
 	{
 		auto HModuleOpt = TryGetModuleHandleFromAddress(_ReturnAddress());
-	    if (!HModuleOpt) {
-	        Log::GetLog()->error(
-	            "Failed to get module handle for caller of CreateGetRequest. Request cancelled. Error code: {}", GetLastError());
-	        return false;
-	    }
+		if (!HModuleOpt) {
+			Log::GetLog()->error(
+				"Failed to get module handle for caller of CreateGetRequest. Request cancelled. Error code: {}", GetLastError());
+			return false;
+		}
 
 		return pimpl->LaunchGet(url, callback, headers, 0, 0, 0, suppress_errors, *HModuleOpt);
 	}
@@ -547,11 +547,11 @@ namespace API
 	bool Requests::CreateGetRequest(const std::string& url, const std::function<void(bool, std::string)>& callback, std::vector<std::string> headers, long connectionTimeout, long receiveTimeout, long sendTimeout)
 	{
 		auto HModuleOpt = TryGetModuleHandleFromAddress(_ReturnAddress());
-	    if (!HModuleOpt) {
-	        Log::GetLog()->error(
-	            "Failed to get module handle for caller of CreateGetRequest. Request cancelled. Error code: {}", GetLastError());
-	        return false;
-	    }
+		if (!HModuleOpt) {
+			Log::GetLog()->error(
+				"Failed to get module handle for caller of CreateGetRequest. Request cancelled. Error code: {}", GetLastError());
+			return false;
+		}
 
 		return pimpl->LaunchGet(url, callback, headers, connectionTimeout, receiveTimeout, sendTimeout, suppress_errors, *HModuleOpt);
 	}
@@ -604,54 +604,54 @@ namespace API
 
 	// --- POST REQUESTS ---
 
-	bool Requests::impl::LaunchPost(const std::string &url, const std::function<void(bool, std::string, std::unordered_map<std::string, std::string>)> &callback, const std::string &post_data, const std::string &content_type, std::vector<std::string> headers, long connectionTimeout, long receiveTimeout, long sendTimeout, bool suppressErrors, HMODULE pluginModule) 
+	bool Requests::impl::LaunchPost(const std::string &url, const std::function<void(bool, std::string, std::unordered_map<std::string, std::string>)> &callback, const std::string &post_data, const std::string &content_type, std::vector<std::string> headers, long connectionTimeout, long receiveTimeout, long sendTimeout, bool suppressErrors, HMODULE pluginModule)
 	{
 		const uint64_t callbackId = RegisterCallback(callback, pluginModule);
 
-    	std::thread(
-    	    [this, url, post_data, content_type, headers, connectionTimeout, receiveTimeout, sendTimeout, 	suppressErrors, callbackId] {
-    	    std::string Result = "";
-    	    std::unordered_map<std::string, std::string> responseHeaders;
-    	    Poco::Net::HTTPResponse response(Poco::Net::HTTPResponse::HTTP_BAD_REQUEST);
-    	    Poco::Net::HTTPClientSession *session = nullptr;
+		std::thread(
+			[this, url, post_data, content_type, headers, connectionTimeout, receiveTimeout, sendTimeout, 	suppressErrors, callbackId] {
+			std::string Result = "";
+			std::unordered_map<std::string, std::string> responseHeaders;
+			Poco::Net::HTTPResponse response(Poco::Net::HTTPResponse::HTTP_BAD_REQUEST);
+			Poco::Net::HTTPClientSession *session = nullptr;
 
-    		try {
-    		    Poco::Net::HTTPRequest &&request =
-    		        ConstructRequest(url, session, headers, Poco::Net::HTTPRequest::HTTP_POST, 	connectionTimeout, receiveTimeout, sendTimeout);
-					
-    		    request.setContentType(content_type);
-    		    request.setContentLength(post_data.length());
-					
-    		    std::ostream & OutputStream = session->sendRequest(request);
-    		    OutputStream << post_data;
-					
-    		    Result          = GetResponse(session, response);
-    		    responseHeaders = GetResponseHeaders(response);
-    		} catch (const Poco::Exception &exc) {
-    		    if (!suppressErrors) LogRequestError(url, exc);
-    		}
-    		catch (const std::exception& exc)
-    		{
-    			if (!suppressErrors)
-    				LogRequestError(url, exc.what());
-    		}
-    		catch (...)
-    		{
-    			if (!suppressErrors)
-    				LogRequestError(url, "unknown exception");
-    		}
-		
-    		const bool success = (int)response.getStatus() >= 200 && (int)response.getStatus() < 300;
-		
-    		EnqueueResult(std::move(Result), std::move(responseHeaders), callbackId, success);
-    		delete session;
-    		session = nullptr;
-    	}).detach();
+			try {
+				Poco::Net::HTTPRequest &&request =
+					ConstructRequest(url, session, headers, Poco::Net::HTTPRequest::HTTP_POST, 	connectionTimeout, receiveTimeout, sendTimeout);
+
+				request.setContentType(content_type);
+				request.setContentLength(post_data.length());
+
+				std::ostream & OutputStream = session->sendRequest(request);
+				OutputStream << post_data;
+
+				Result          = GetResponse(session, response);
+				responseHeaders = GetResponseHeaders(response);
+			} catch (const Poco::Exception &exc) {
+				if (!suppressErrors) LogRequestError(url, exc);
+			}
+			catch (const std::exception& exc)
+			{
+				if (!suppressErrors)
+					LogRequestError(url, exc.what());
+			}
+			catch (...)
+			{
+				if (!suppressErrors)
+					LogRequestError(url, "unknown exception");
+			}
+
+			const bool success = (int)response.getStatus() >= 200 && (int)response.getStatus() < 300;
+
+			EnqueueResult(std::move(Result), std::move(responseHeaders), callbackId, success);
+			delete session;
+			session = nullptr;
+		}).detach();
 
 		return true;
 	}
 
-	bool Requests::impl::LaunchPostForm(const std::string &url, const std::function<void(bool,std::string, std::unordered_map<std::string, std::string>)> &callback, const std::vector<std::string> &post_ids, const std::vector<std::string> &post_data,std::vector<std::string> headers, long connectionTimeout, long receiveTimeout, long sendTimeout,bool suppressErrors, HMODULE pluginModule) 
+	bool Requests::impl::LaunchPostForm(const std::string &url, const std::function<void(bool,std::string, std::unordered_map<std::string, std::string>)> &callback, const std::vector<std::string> &post_ids, const std::vector<std::string> &post_data,std::vector<std::string> headers, long connectionTimeout, long receiveTimeout, long sendTimeout,bool suppressErrors, HMODULE pluginModule)
 	{
 		const uint64_t callbackId = RegisterCallback(callback, pluginModule);
 
@@ -763,7 +763,7 @@ namespace API
 
 		return pimpl->LaunchPost(url, callback, post_data, content_type, headers, connectionTimeout, receiveTimeout, sendTimeout, suppress_errors, *HModuleOpt);
 	}
-	
+
 	bool Requests::CreatePostRequest(const std::string& url, const std::function<void(bool, std::string, std::unordered_map<std::string, std::string>)>& callback,
 		const std::vector<std::string>& post_ids,
 		const std::vector<std::string>& post_data, std::vector<std::string> headers)
@@ -779,7 +779,7 @@ namespace API
             return false;
         }
 
-		return pimpl->LaunchPostForm(url, callback, post_ids, post_data, headers, 0L, 0L, 0L, suppress_errors, *HModuleOpt);	
+		return pimpl->LaunchPostForm(url, callback, post_ids, post_data, headers, 0L, 0L, 0L, suppress_errors, *HModuleOpt);
 	}
 
 	bool Requests::CreatePostRequest(const std::string& url, const std::function<void(bool, std::string, std::unordered_map<std::string, std::string>)>& callback,
@@ -797,7 +797,7 @@ namespace API
             return false;
         }
 
-		return pimpl->LaunchPostForm(url, callback, post_ids, post_data, headers, connectionTimeout, receiveTimeout, sendTimeout, suppress_errors, *HModuleOpt);	
+		return pimpl->LaunchPostForm(url, callback, post_ids, post_data, headers, connectionTimeout, receiveTimeout, sendTimeout, suppress_errors, *HModuleOpt);
 	}
 
 	// --- PATCH REQUESTS ---
@@ -805,47 +805,47 @@ namespace API
 	bool Requests::impl::LaunchPatch(const std::string &url, const std::function<void(bool, std::string)> &callback, const std::string &patch_data, const std::string &content_type, std::vector<std::string> headers, long connectionTimeout, long receiveTimeout, long sendTimeout, bool suppressErrors, HMODULE pluginModule) {
 		const uint64_t callbackId = RegisterCallback(callback, pluginModule);
 
-	    std::thread([this, url, patch_data, content_type, headers, connectionTimeout, receiveTimeout, sendTimeout, suppressErrors, callbackId] {
-	        std::string Result = "";
-	        Poco::Net::HTTPResponse response(Poco::Net::HTTPResponse::HTTP_BAD_REQUEST);
-	        Poco::Net::HTTPClientSession *session = nullptr;
+		std::thread([this, url, patch_data, content_type, headers, connectionTimeout, receiveTimeout, sendTimeout, suppressErrors, callbackId] {
+			std::string Result = "";
+			Poco::Net::HTTPResponse response(Poco::Net::HTTPResponse::HTTP_BAD_REQUEST);
+			Poco::Net::HTTPClientSession *session = nullptr;
 
-	        try {
-	            Poco::Net::HTTPRequest &&request =
-	                ConstructRequest(url, session, headers, Poco::Net::HTTPRequest::HTTP_PATCH, 	connectionTimeout,
-	                                        receiveTimeout, sendTimeout);
+			try {
+				Poco::Net::HTTPRequest &&request =
+					ConstructRequest(url, session, headers, Poco::Net::HTTPRequest::HTTP_PATCH, 	connectionTimeout,
+											receiveTimeout, sendTimeout);
 
-	            request.setContentType(content_type);
-	            request.setContentLength(patch_data.length());
+				request.setContentType(content_type);
+				request.setContentLength(patch_data.length());
 
-	            std::ostream &OutputStream = session->sendRequest(request);
-	            OutputStream << patch_data;
+				std::ostream &OutputStream = session->sendRequest(request);
+				OutputStream << patch_data;
 
-	            Result = GetResponse(session, response);
-	        } catch (const Poco::Exception &exc) {
-	            if (!suppressErrors) LogRequestError(url, exc);
-	        }
-	        catch (const std::exception& exc)
-	        {
-	        	if (!suppressErrors)
-	        		LogRequestError(url, exc.what());
-	        }
-	        catch (...)
-	        {
-	        	if (!suppressErrors)
-	        		LogRequestError(url, "unknown exception");
-	        }
+				Result = GetResponse(session, response);
+			} catch (const Poco::Exception &exc) {
+				if (!suppressErrors) LogRequestError(url, exc);
+			}
+			catch (const std::exception& exc)
+			{
+				if (!suppressErrors)
+					LogRequestError(url, exc.what());
+			}
+			catch (...)
+			{
+				if (!suppressErrors)
+					LogRequestError(url, "unknown exception");
+			}
 
-	        const bool success = (int)response.getStatus() >= 200 && (int)response.getStatus() < 300;
+			const bool success = (int)response.getStatus() >= 200 && (int)response.getStatus() < 300;
 
-	        EnqueueResult(std::move(Result), callbackId, success);
-	        delete session;
-	        session = nullptr;
-	    }).detach();
+			EnqueueResult(std::move(Result), callbackId, success);
+			delete session;
+			session = nullptr;
+		}).detach();
 
 		return true;
 	}
-	
+
 	bool Requests::CreatePatchRequest(const std::string &url, const std::function<void(bool, std::string)> &callback, const std::string &patch_data, std::vector<std::string> headers)
 	{
         auto HModuleOpt = TryGetModuleHandleFromAddress(_ReturnAddress());
@@ -854,7 +854,7 @@ namespace API
             return false;
         }
 
-		return pimpl->LaunchPatch(url, callback, patch_data, "application/x-www-form-urlencoded", headers, 0L, 0L, 0L, suppress_errors, *HModuleOpt);	
+		return pimpl->LaunchPatch(url, callback, patch_data, "application/x-www-form-urlencoded", headers, 0L, 0L, 0L, suppress_errors, *HModuleOpt);
 	}
 
 	bool Requests::CreatePatchRequest(const std::string &url, const std::function<void(bool, std::string)> &callback, const std::string &patch_data, const std::string &content_type, std::vector<std::string> headers)
@@ -865,7 +865,7 @@ namespace API
             return false;
         }
 
-		return pimpl->LaunchPatch(url, callback, patch_data, content_type, headers, 0L, 0L, 0L, suppress_errors, *HModuleOpt);	
+		return pimpl->LaunchPatch(url, callback, patch_data, content_type, headers, 0L, 0L, 0L, suppress_errors, *HModuleOpt);
 	}
 
 	bool Requests::CreatePatchRequest(const std::string &url, const std::function<void(bool, std::string)> &callback, const std::string &patch_data, std::vector<std::string> headers, long connectionTimeout, long receiveTimeout, long sendTimeout)
@@ -876,7 +876,7 @@ namespace API
             return false;
         }
 
-		return pimpl->LaunchPatch(url, callback, patch_data, "application/x-www-form-urlencoded", headers, connectionTimeout, receiveTimeout, sendTimeout, suppress_errors, *HModuleOpt);	
+		return pimpl->LaunchPatch(url, callback, patch_data, "application/x-www-form-urlencoded", headers, connectionTimeout, receiveTimeout, sendTimeout, suppress_errors, *HModuleOpt);
 	}
 
 	bool Requests::CreatePatchRequest(const std::string &url, const std::function<void(bool, std::string)> &callback, const std::string &patch_data, const std::string &content_type, std::vector<std::string> headers, long connectionTimeout, long receiveTimeout, long sendTimeout)
@@ -887,7 +887,7 @@ namespace API
             return false;
         }
 
-		return pimpl->LaunchPatch(url, callback, patch_data, content_type, headers, connectionTimeout, receiveTimeout, sendTimeout, suppress_errors, *HModuleOpt);	
+		return pimpl->LaunchPatch(url, callback, patch_data, content_type, headers, connectionTimeout, receiveTimeout, sendTimeout, suppress_errors, *HModuleOpt);
 	}
 
 	// --- DELETE REQUESTS ---
@@ -896,37 +896,37 @@ namespace API
 	{
 		const uint64_t callbackId = RegisterCallback(callback, pluginModule);
 
-	    std::thread([this, url, headers, connectionTimeout, receiveTimeout, sendTimeout, suppressErrors, callbackId] {
-	        std::string Result = "";
-	        Poco::Net::HTTPResponse response(Poco::Net::HTTPResponse::HTTP_BAD_REQUEST);
-	        Poco::Net::HTTPClientSession *session = nullptr;
+		std::thread([this, url, headers, connectionTimeout, receiveTimeout, sendTimeout, suppressErrors, callbackId] {
+			std::string Result = "";
+			Poco::Net::HTTPResponse response(Poco::Net::HTTPResponse::HTTP_BAD_REQUEST);
+			Poco::Net::HTTPClientSession *session = nullptr;
 
-	        try {
-	            Poco::Net::HTTPRequest &&request =
-	                ConstructRequest(url, session, headers, Poco::Net::HTTPRequest::HTTP_DELETE, connectionTimeout, receiveTimeout, sendTimeout);
+			try {
+				Poco::Net::HTTPRequest &&request =
+					ConstructRequest(url, session, headers, Poco::Net::HTTPRequest::HTTP_DELETE, connectionTimeout, receiveTimeout, sendTimeout);
 
-	            session->sendRequest(request);
-	            Result = GetResponse(session, response);
-	        } catch (const Poco::Exception &exc) {
-	            if (!suppressErrors) LogRequestError(url, exc);
-	        }
-	        catch (const std::exception& exc)
-	        {
-	        	if (!suppressErrors)
-	        		LogRequestError(url, exc.what());
-	        }
-	        catch (...)
-	        {
-	        	if (!suppressErrors)
-	        		LogRequestError(url, "unknown exception");
-	        }
+				session->sendRequest(request);
+				Result = GetResponse(session, response);
+			} catch (const Poco::Exception &exc) {
+				if (!suppressErrors) LogRequestError(url, exc);
+			}
+			catch (const std::exception& exc)
+			{
+				if (!suppressErrors)
+					LogRequestError(url, exc.what());
+			}
+			catch (...)
+			{
+				if (!suppressErrors)
+					LogRequestError(url, "unknown exception");
+			}
 
-	        const bool success = (int)response.getStatus() >= 200 && (int)response.getStatus() < 300;
+			const bool success = (int)response.getStatus() >= 200 && (int)response.getStatus() < 300;
 
-	        EnqueueResult(std::move(Result), callbackId, success);
-	        delete session;
-	        session = nullptr;
-	    }).detach();		
+			EnqueueResult(std::move(Result), callbackId, success);
+			delete session;
+			session = nullptr;
+		}).detach();
 
 		return true;
 	}
@@ -939,7 +939,7 @@ namespace API
             return false;
         }
 
-		return pimpl->LaunchDelete(url, callback, headers, 0L, 0L, 0L, suppress_errors, *HModuleOpt);	
+		return pimpl->LaunchDelete(url, callback, headers, 0L, 0L, 0L, suppress_errors, *HModuleOpt);
 	}
 
 	bool Requests::CreateDeleteRequest(const std::string &url, const std::function<void(bool, std::string)> &callback, std::vector<std::string> headers, long connectionTimeout, long receiveTimeout, long sendTimeout)
@@ -950,7 +950,7 @@ namespace API
             return false;
         }
 
-		return pimpl->LaunchDelete(url, callback, headers, connectionTimeout, receiveTimeout, sendTimeout, suppress_errors, *HModuleOpt);	
+		return pimpl->LaunchDelete(url, callback, headers, connectionTimeout, receiveTimeout, sendTimeout, suppress_errors, *HModuleOpt);
 	}
 
 	// ! --- DEPRECATED ---
@@ -993,7 +993,7 @@ namespace API
 
 		return pimpl->LaunchPost(url, adaptedCallback, post_data, content_type, headers, 0L, 0L, 0L, suppress_errors, *HModuleOpt);
 	}
-			
+
 	bool Requests::CreatePostRequest(const std::string &url, const std::function<void(bool, std::string)> &callback, const std::string &post_data, const std::string &content_type, std::vector<std::string> headers, long connectionTimeout, long receiveTimeout, long sendTimeout)
 	{
 		auto HModuleOpt = TryGetModuleHandleFromAddress(_ReturnAddress());
@@ -1013,7 +1013,7 @@ namespace API
 			Log::GetLog()->error( "Mismatched post_ids and post_data sizes in CreatePostRequest. Request cancelled.");
 			return false;
 		}
-		
+
 		auto HModuleOpt = TryGetModuleHandleFromAddress(_ReturnAddress());
         if (!HModuleOpt) {
             Log::GetLog()->error( "Failed to get module handle for caller of deprecated CreatePostRequest. Request cancelled. Error code: {}", GetLastError());
@@ -1290,39 +1290,39 @@ namespace API
 			}
 			requests_temp = std::move(RequestsVec_);
 		}
-		
+
 		for (auto& request : requests_temp) {
 			if (request.callbackId == 0) {
 				Log::GetLog()->critical("Received HTTP response with invalid callback ID 0. This is not supposed to happen. Report this to a maintainer. The response will be discarded and the callback will not be invoked.");
 				continue;
 			}
-			
+
 			CallbackVariant callback;
 			{
 				std::lock_guard<std::mutex> lock(CallbackMutex_);
 				auto it = CallbacksMap_.find(request.callbackId);
-				
+
 				if (it == CallbacksMap_.end()) {
 					Log::GetLog()->debug("Received HTTP response for unknown request ID {}. This likely means the owning plugin was unloaded before the response was received. The callback will not be invoked.", request.callbackId);
 					continue;
 				}
-			
+
 				callback = std::move(it->second.callback);
 				CallbacksMap_.erase(it);
 			}
-			
+
 			// Safe to invoke unlocked: `PluginManager::UnloadPlugin` runs on the game thread, same as Update().
 			// Caveat: self-unload from inside a callback is unsupported.
 			std::visit([&](auto&& cb) {
 				using T = std::decay_t<decltype(cb)>;
-				
+
 				if constexpr (std::is_same_v<T, std::function<void(bool, std::string)>>){
 					cb(request.success, std::move(request.result));
 				} else if constexpr (std::is_same_v<T, std::function<void(bool, std::string,std::unordered_map<std::string, std::string>)>>) {
 					cb(request.success, std::move(request.result), std::move(request.headers));
 				}
-				
-			}, callback); 
+
+			}, callback);
 		}
 	}
 

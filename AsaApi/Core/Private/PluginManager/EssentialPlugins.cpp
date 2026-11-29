@@ -105,7 +105,10 @@ namespace API::EssentialPlugins
 					[](bool, std::string, std::unordered_map<std::string, std::string>) {},
 					payload.dump(), "application/json");
 			}
-			catch (...) {}
+			catch (...)
+			{
+				// Best effort: a failed webhook post must never affect plugin loading
+			}
 		}
 
 		std::optional<SymbolKind> SymbolKindFromName(const std::string& name)
@@ -136,21 +139,24 @@ namespace API::EssentialPlugins
 			try
 			{
 				std::ifstream file(marker_path);
-				nlohmann::json json;
-				file >> json;
+				nlohmann::json marker_json;
+				file >> marker_json;
 
 				CrashMarker marker;
-				marker.symbol = json.value("Symbol", "");
-				marker.dll_hash = json.value("DllHash", "");
+				marker.symbol = marker_json.value("Symbol", "");
+				marker.dll_hash = marker_json.value("DllHash", "");
 
-				const auto kind = SymbolKindFromName(json.value("SymbolKind", ""));
+				const auto kind = SymbolKindFromName(marker_json.value("SymbolKind", ""));
 				if (kind && !marker.symbol.empty())
 				{
 					marker.kind = *kind;
 					return marker;
 				}
 			}
-			catch (...) {}
+			catch (...)
+			{
+				// An unreadable marker is handled below, the same as one with missing fields
+			}
 
 			Log::GetLog()->warn("Discarding unreadable {} in '{}'", marker_file_name, plugin_dir.string());
 			ClearCrashMarker(plugin_dir);

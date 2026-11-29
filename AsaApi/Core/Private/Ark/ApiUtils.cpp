@@ -56,10 +56,10 @@ namespace AsaApi
 	}
 
 	void ApiUtils::SetPlayerController(AShooterPlayerController* player_controller)
-	{		
+	{
 		if (!player_controller)
 			return;
-		
+
 		const FString eos_id = AsaApi::IApiUtils::GetEOSIDFromController(player_controller);
 
 		if (!eos_id.IsEmpty())

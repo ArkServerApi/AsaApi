@@ -68,7 +68,7 @@ namespace API
 			RecurringExecuteInternal(std::bind(callback, std::forward<Args>(args)...), execution_interval,
 				execution_counter, async, FString::Format(L"{}_{}", *moduleName, FMath::RandRange(0, INT_MAX)), moduleName);
 		}
-		
+
 		/**
 		 * \brief Executes function every X seconds
 		 * \param identifier Unique identifier for the delay execute

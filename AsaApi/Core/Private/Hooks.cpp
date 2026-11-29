@@ -1,6 +1,5 @@
 ﻿#include "Hooks.h"
 #include <string>
-#include <fstream>
 #include <Logger/Logger.h>
 #include "Offsets.h"
 #include "IBaseApi.h"
@@ -10,7 +9,6 @@
 #include <mutex>
 #include <condition_variable>
 #include <chrono>
-#include <json.hpp>
 #include <Tools.h>
 #include "ApiConfig.h"
 
@@ -88,38 +86,38 @@ namespace
 	{
 		auto suffix = [&]() -> std::string
 		{
-			std::string s;
+			std::string details;
 			if (transaction.attempts > 1)
-				s += ", attempts=" + std::to_string(transaction.attempts);
+				details += ", attempts=" + std::to_string(transaction.attempts);
 
 			if (transaction.retried_threads != 0)
-				s += ", retried threads=" + std::to_string(transaction.retried_threads);
+				details += ", retried threads=" + std::to_string(transaction.retried_threads);
 
 			if (transaction.skipped_threads != 0)
-				s += ", skipped threads=" + std::to_string(transaction.skipped_threads);
+				details += ", skipped threads=" + std::to_string(transaction.skipped_threads);
 
 			if (transaction.open_invalid_parameter_skips != 0)
-				s += ", open err=87=" + std::to_string(transaction.open_invalid_parameter_skips);
+				details += ", open err=87=" + std::to_string(transaction.open_invalid_parameter_skips);
 
 			if (transaction.open_invalid_handle_skips != 0)
-				s += ", open invalid handle=" + std::to_string(transaction.open_invalid_handle_skips);
+				details += ", open invalid handle=" + std::to_string(transaction.open_invalid_handle_skips);
 
 			if (transaction.open_access_denied_skips != 0)
-				s += ", open err=5=" + std::to_string(transaction.open_access_denied_skips);
+				details += ", open err=5=" + std::to_string(transaction.open_access_denied_skips);
 
 			if (transaction.update_invalid_parameter_skips != 0)
-				s += ", update err=87=" + std::to_string(transaction.update_invalid_parameter_skips);
+				details += ", update err=87=" + std::to_string(transaction.update_invalid_parameter_skips);
 
 			if (transaction.update_invalid_handle_skips != 0)
-				s += ", update invalid handle=" + std::to_string(transaction.update_invalid_handle_skips);
+				details += ", update invalid handle=" + std::to_string(transaction.update_invalid_handle_skips);
 
 			if (transaction.update_access_denied_skips != 0)
-				s += ", update err=5=" + std::to_string(transaction.update_access_denied_skips);
+				details += ", update err=5=" + std::to_string(transaction.update_access_denied_skips);
 
 			if (transaction.terminating_thread_skips != 0)
-				s += ", terminating threads=" + std::to_string(transaction.terminating_thread_skips);
+				details += ", terminating threads=" + std::to_string(transaction.terminating_thread_skips);
 
-			return s;
+			return details;
 		};
 
 		switch (transaction.failure_kind)
@@ -469,7 +467,7 @@ namespace API
 				Log::GetLog()->error("[{}] Hook failed for {} (chain depth: {}, DetourAttach err={}, {})", ModuleName(hOwner), func_name, hook_vector.size(), attachErr, DescribeTransactionFailure(transaction));
 			else
 				Log::GetLog()->error("[{}] Hook failed for {} (chain depth: {}, {})", ModuleName(hOwner), func_name, hook_vector.size(), DescribeTransactionFailure(transaction));
-			
+
 			*original = nullptr;
 			return false;
 		}
@@ -495,22 +493,22 @@ namespace API
 				if (vec.empty())
 					return "0 hooks: <empty>";
 
-				std::string s = std::to_string(vec.size()) + " hooks: ";
+				std::string chain = std::to_string(vec.size()) + " hooks: ";
 				for (std::size_t i = 0; i < vec.size(); ++i)
 				{
-					char buf[24];
-					std::snprintf(buf, sizeof(buf), "0x%llX",
+					char detour_address[24];
+					std::snprintf(detour_address, sizeof(detour_address), "0x%llX",
 						static_cast<unsigned long long>(reinterpret_cast<ULONG_PTR>(vec[i]->detour)));
-					s += '[';
-					s += ModuleName(vec[i]->hOwnerModule);
-					s += '(';
-					s += buf;
-					s += ")]";
+					chain += '[';
+					chain += ModuleName(vec[i]->hOwnerModule);
+					chain += '(';
+					chain += detour_address;
+					chain += ")]";
 					if (i + 1 < vec.size())
-						s += " -> ";
+						chain += " -> ";
 				}
 
-				return s;
+				return chain;
 			};
 
 		std::shared_ptr<Hook> removedHook;

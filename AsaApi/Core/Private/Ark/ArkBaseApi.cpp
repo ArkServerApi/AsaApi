@@ -331,7 +331,7 @@ namespace API
 	{
 		const nlohmann::json& autoCacheConfig = AsaApi::Config::Object(AsaApi::Config::Settings(), "AutomaticCacheDownload");
 		namespace fs = std::filesystem;
-		
+
 		Log::GetLog()->info("-----------------------------------------------");
 		Log::GetLog()->info("ARK:SA Api V{:.2f}", GetVersion());
 		Log::GetLog()->info("Brought to you by ArkServerApi");
@@ -1020,7 +1020,7 @@ namespace API
 		else
 			reply = L"You must specify a unique server id.";
 
-		
+
 		rcon_connection->SendMessageW(rcon_packet->Id, 0, &reply);
 	}
 } // namespace API

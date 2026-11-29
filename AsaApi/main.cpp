@@ -6,7 +6,6 @@
 #include "Tools.h"
 #include <filesystem>
 #include <tlhelp32.h>
-#include <fstream>
 #include <json.hpp>
 
 DWORD GetParentProcessId()
