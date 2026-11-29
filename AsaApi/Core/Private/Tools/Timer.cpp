@@ -4,8 +4,49 @@
 
 #include <Timer.h>
 
+#include <Logger/Logger.h>
+
 #include <algorithm>
+#include <condition_variable>
 #include <iterator>
+#include <thread>
+
+namespace
+{
+	// An async recurring timer: it runs on its own thread, so it can't sit in timer_funcs_. Kept here rather
+	// than in Timer.h so the public header's layout doesn't change.
+	struct AsyncTimer
+	{
+		FString identifier;
+		FString moduleName;
+
+		std::mutex mutex;
+		std::condition_variable wake;
+		bool cancelled = false; // set by UnloadTimer / UnloadAllTimers / plugin unload; guarded by mutex
+		bool done = false;      // the thread has released the plugin's callback; guarded by mutex
+		std::thread::id worker; // guarded by mutex
+	};
+
+	std::mutex async_timers_mutex;
+	std::vector<std::shared_ptr<AsyncTimer>> async_timers;
+
+	template <typename Predicate>
+	void CancelAsyncTimers(Predicate matches)
+	{
+		std::lock_guard<std::mutex> lock(async_timers_mutex);
+		for (const auto& timer : async_timers)
+		{
+			if (!matches(*timer))
+				continue;
+
+			{
+				std::lock_guard<std::mutex> timer_lock(timer->mutex);
+				timer->cancelled = true;
+			}
+			timer->wake.notify_all();
+		}
+	}
+} // namespace
 
 namespace API
 {
@@ -41,22 +82,63 @@ namespace API
 	{
 		if (async)
 		{
-			std::thread([callback, execution_interval, execution_counter]()
+			// Registered so UnloadTimer, UnloadAllTimers and plugin unload can stop it. Before, the thread had
+			// no identifier or module, couldn't be stopped, and kept calling into the plugin after it was freed.
+			auto timer = std::make_shared<AsyncTimer>();
+			timer->identifier = identifier;
+			timer->moduleName = moduleName;
+			{
+				std::lock_guard<std::mutex> lock(async_timers_mutex);
+				async_timers.push_back(timer);
+			}
+
+			std::thread([timer, callback, execution_interval, execution_counter]() mutable
 				{
-					if (execution_counter == -1)
 					{
-						for (;;)
-						{
-							callback();
-							std::this_thread::sleep_for(std::chrono::seconds(execution_interval));
-						}
+						std::lock_guard<std::mutex> lock(timer->mutex);
+						timer->worker = std::this_thread::get_id();
 					}
 
-					for (int i = 0; i < execution_counter; ++i)
+					for (int run = 0; execution_counter == -1 || run < execution_counter; ++run)
 					{
-						callback();
-						std::this_thread::sleep_for(std::chrono::seconds(execution_interval));
+						{
+							std::lock_guard<std::mutex> lock(timer->mutex);
+							if (timer->cancelled)
+								break;
+						}
+
+						// An exception thrown on this thread would end the server (std::terminate)
+						try
+						{
+							callback();
+						}
+						catch (const std::exception& error)
+						{
+							Log::GetLog()->error("Async timer '{}' threw: {}", timer->identifier.ToString(), error.what());
+						}
+						catch (...)
+						{
+							Log::GetLog()->error("Async timer '{}' threw an unknown exception", timer->identifier.ToString());
+						}
+
+						// Sleeps for the interval, or until the timer is cancelled
+						std::unique_lock<std::mutex> lock(timer->mutex);
+						if (timer->wake.wait_for(lock, std::chrono::seconds(execution_interval), [&timer] { return timer->cancelled; }))
+							break;
 					}
+
+					// Release the plugin's callback (and whatever it captured) before reporting done: plugin unload
+					// waits for done before it frees the DLL, so this destructor still has the plugin's code to run.
+					callback = nullptr;
+
+					{
+						std::lock_guard<std::mutex> lock(timer->mutex);
+						timer->done = true;
+					}
+					timer->wake.notify_all();
+
+					std::lock_guard<std::mutex> lock(async_timers_mutex);
+					async_timers.erase(std::remove(async_timers.begin(), async_timers.end(), timer), async_timers.end());
 				}).detach();
 		}
 		else
@@ -71,6 +153,8 @@ namespace API
 
 	void Timer::UnloadTimerInternal(const FString& identifier)
 	{
+		CancelAsyncTimers([&identifier](const AsyncTimer& timer) { return timer.identifier.Equals(identifier); });
+
 		// The removed entries are destroyed after the lock is released: a callback's captures
 		// may themselves call back into the timer from their destructors.
 		std::vector<std::shared_ptr<TimerFunc>> removed;
@@ -93,6 +177,8 @@ namespace API
 
 	void Timer::UnloadTimersFromModule(const FString& moduleName)
 	{
+		CancelAsyncTimers([&moduleName](const AsyncTimer& timer) { return timer.moduleName.Equals(moduleName); });
+
 		std::vector<std::shared_ptr<TimerFunc>> removed;
 		{
 			std::lock_guard<std::mutex> lock(timers_mutex_);
@@ -109,6 +195,39 @@ namespace API
 			removed.assign(std::make_move_iterator(first_removed), std::make_move_iterator(timer_funcs_.end()));
 			timer_funcs_.erase(first_removed, timer_funcs_.end());
 		}
+	}
+
+	bool Timer::WaitForAsyncTimers(const FString& moduleName, std::chrono::milliseconds timeout)
+	{
+		std::vector<std::shared_ptr<AsyncTimer>> pending;
+		{
+			std::lock_guard<std::mutex> lock(async_timers_mutex);
+			for (const auto& timer : async_timers)
+			{
+				if (timer->moduleName.Equals(moduleName))
+					pending.push_back(timer);
+			}
+		}
+
+		const auto deadline = std::chrono::steady_clock::now() + timeout;
+		bool all_done = true;
+		for (const auto& timer : pending)
+		{
+			std::unique_lock<std::mutex> lock(timer->mutex);
+
+			// Called from one of this plugin's own async callbacks: it can't wait for itself, and the
+			// DLL must stay loaded because this thread is running in it.
+			if (timer->worker == std::this_thread::get_id())
+			{
+				all_done = false;
+				continue;
+			}
+
+			if (!timer->wake.wait_until(lock, deadline, [&timer] { return timer->done; }))
+				all_done = false;
+		}
+
+		return all_done;
 	}
 
 	void Timer::Update()

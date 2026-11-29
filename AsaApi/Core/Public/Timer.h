@@ -151,6 +151,13 @@ namespace API
 		ARK_API void UnloadTimerInternal(const FString& identifier);
 		ARK_API void UnloadTimersFromModule(const FString& moduleName);
 
+		/**
+		 * \brief For plugin unload, after UnloadTimersFromModule: waits until the module's async timers have
+		 * stopped and released their callbacks. False if one is still running when the timeout ends (or is
+		 * the calling thread); the module must then stay loaded.
+		 */
+		bool WaitForAsyncTimers(const FString& moduleName, std::chrono::milliseconds timeout);
+
 		void Update();
 
 		// Guards timer_funcs_: timers may be added or removed from threads other than the game thread.

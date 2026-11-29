@@ -108,6 +108,13 @@ namespace API
 			throw std::runtime_error("Plugin " + plugin_name + " was already loaded");
 		}
 
+		// LoadLibrary would hand back the copy still in memory without running it again
+		if (retained_plugins_.count(plugin_name) != 0)
+		{
+			throw std::runtime_error("Plugin " + plugin_name + " is still in memory from an earlier unload (an async timer "
+				"callback hadn't finished). Restart the server to load it again.");
+		}
+
 		auto plugin_info = ReadPluginInfo(plugin_name);
 
 		// Check version
@@ -241,6 +248,7 @@ namespace API
 
 		CleanupModuleArtifacts((*iter)->h_module, full_dll_path);
 
+		if (WaitForAsyncTimers(plugin_name, full_dll_path))
 		{
 			EssentialPlugins::LibraryLoadGuard library_guard;
 			if (!FreeLibrary((*iter)->h_module))
@@ -276,11 +284,32 @@ namespace API
 	{
 		CleanupModuleArtifacts(h_module, full_dll_path);
 
-		EssentialPlugins::LibraryLoadGuard library_guard;
-		if (!FreeLibrary(h_module))
-			Log::GetLog()->warn("Failed to unload plugin - {}\nError code: {}", plugin_name, GetLastError());
+		if (WaitForAsyncTimers(plugin_name, full_dll_path))
+		{
+			EssentialPlugins::LibraryLoadGuard library_guard;
+			if (!FreeLibrary(h_module))
+				Log::GetLog()->warn("Failed to unload plugin - {}\nError code: {}", plugin_name, GetLastError());
+		}
 
 		ReleaseDllDirectory(plugin_name);
+	}
+
+	bool PluginManager::WaitForAsyncTimers(const std::string& plugin_name, const std::string& full_dll_path)
+	{
+		// UnloadTimersFromModule (in CleanupModuleArtifacts) has told the plugin's async timers to stop. A callback
+		// that is running finishes first; freeing the DLL under it would crash the server, so wait a few seconds,
+		// and if it still hasn't finished, leave the DLL in memory until the server restarts.
+		constexpr auto async_timer_unload_wait = std::chrono::seconds(5);
+
+		const FString module_path = FString(full_dll_path).Replace(L"/", L"\\");
+		if (API::Timer::Get().WaitForAsyncTimers(module_path, async_timer_unload_wait))
+			return true;
+
+		Log::GetLog()->warn("Plugin {}: an async timer callback was still running {} seconds after unload. The plugin "
+			"is unloaded but its DLL stays in memory until the server restarts, so it can't be loaded or updated until then.",
+			plugin_name, async_timer_unload_wait.count());
+		retained_plugins_.insert(plugin_name);
+		return false;
 	}
 
 	void PluginManager::ReleaseDllDirectory(const std::string& plugin_name)
