@@ -92,6 +92,11 @@ namespace API
 				async_timers.push_back(timer);
 			}
 
+			// Once per timer, so an admin can see which plugins run code off the game thread (closed-source
+			// plugins included), and which plugins an unload might have to leave in memory
+			Log::GetLog()->info("Async timer '{}' started by {} (every {} s)", identifier.ToString(), moduleName.ToString(),
+				execution_interval);
+
 			std::thread([timer, callback, execution_interval, execution_counter]() mutable
 				{
 					{
