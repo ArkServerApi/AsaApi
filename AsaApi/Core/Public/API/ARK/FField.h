@@ -1,12 +1,19 @@
 #pragma once
 
 
+struct FFieldClass
+{
+	// Fields
+
+	FName& NameField() { return *GetNativePointerField<FName*>(this, "FFieldClass.Name"); }
+};
+
 struct FField
 {
 	// Fields
 
 	//FField_vtbl*& __vftableField() { return *GetNativePointerField<FField_vtbl**>(this, "FField.__vftable"); }
-	//FFieldClass*& ClassPrivateField() { return *GetNativePointerField<FFieldClass**>(this, "FField.ClassPrivate"); }
+	FFieldClass*& ClassPrivateField() { return *GetNativePointerField<FFieldClass**>(this, "FField.ClassPrivate"); }
 	//FFieldVariant& OwnerField() { return *GetNativePointerField<FFieldVariant*>(this, "FField.Owner"); }
 	FField*& NextField() { return *GetNativePointerField<FField**>(this, "FField.Next"); }
 	FName& NamePrivateField() { return *GetNativePointerField<FName*>(this, "FField.NamePrivate"); }
