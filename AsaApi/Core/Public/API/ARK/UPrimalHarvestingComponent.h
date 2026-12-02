@@ -42,6 +42,7 @@ public:
 	int& DinoHarvestGiveHealthDescriptionIndexField() { return *GetNativePointerField<int*>(this, "UPrimalHarvestingComponent.DinoHarvestGiveHealthDescriptionIndex"); }
 	int& NumOfPerInstanceCustomDataValuesField() { return *GetNativePointerField<int*>(this, "UPrimalHarvestingComponent.NumOfPerInstanceCustomDataValues"); }
 	float& HarvestingPriorityField() { return *GetNativePointerField<float*>(this, "UPrimalHarvestingComponent.HarvestingPriority"); }
+	TArray<FDamageHarvestingEntry>& HarvestDamageTypeEntriesField() { return *GetNativePointerField<TArray<FDamageHarvestingEntry>*>(this, "UPrimalHarvestingComponent.HarvestDamageTypeEntries"); }
 
 	bool ShouldAddToActorComponents() { return NativeCall<bool>(this, "UPrimalHarvestingComponent.ShouldAddToActorComponents()"); }
 	float GetCurrentHarvestHealth() { return NativeCall<float>(this, "UPrimalHarvestingComponent.GetCurrentHarvestHealth()"); }
