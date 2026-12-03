@@ -172,7 +172,8 @@ namespace API
 		// Note: DllMain callbacks during LoadLibrary is load-locked so we cannot do things like WaitForMultipleObjects on threads
 		// Note: the pointer type must keep C++ linkage, an extern "C" type would let /EHc assume it cannot throw and elide the catch below
 		using pfnPluginInit = void(__fastcall*)();
-		const auto pfn_init = reinterpret_cast<pfnPluginInit>(GetProcAddress(h_module, "Plugin_Init"));
+		// Through void* to say the conversion from FARPROC is intended (C4191)
+		const auto pfn_init = reinterpret_cast<pfnPluginInit>(reinterpret_cast<void*>(GetProcAddress(h_module, "Plugin_Init")));
 		if (pfn_init != nullptr)
 		{
 			EssentialPlugins::PluginLoadGuard load_guard(plugin_name);
@@ -251,7 +252,7 @@ namespace API
 		// Calls Plugin_Unload (if found) just before unloading DLL to let DLL gracefully clean up
 		// Note: DllMain callbacks during FreeLibrary is load-locked so we cannot do things like WaitForMultipleObjects on threads
 		using pfnPluginUnload = void(__fastcall*)();
-		const auto pfn_unload = reinterpret_cast<pfnPluginUnload>(GetProcAddress((*iter)->h_module, "Plugin_Unload"));
+		const auto pfn_unload = reinterpret_cast<pfnPluginUnload>(reinterpret_cast<void*>(GetProcAddress((*iter)->h_module, "Plugin_Unload")));
 		if (pfn_unload != nullptr)
 		{
 			pfn_unload();
