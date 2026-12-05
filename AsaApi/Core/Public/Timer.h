@@ -138,6 +138,9 @@ namespace API
 		ARK_API void UnloadTimerInternal(const FString& identifier);
 		ARK_API void UnloadTimersFromModule(const FString& moduleName);
 
+		// For plugin teardown. False means a worker is still using the module and it must stay mapped.
+		bool WaitForAsyncTimers(const FString& moduleName, std::chrono::milliseconds timeout);
+
 		void Update();
 
 		std::vector<std::shared_ptr<TimerFunc>> timer_funcs_;
