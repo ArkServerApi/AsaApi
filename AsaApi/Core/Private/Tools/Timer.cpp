@@ -4,6 +4,62 @@
 
 #include <Timer.h>
 
+#include <Logger/Logger.h>
+
+#include <algorithm>
+#include <condition_variable>
+#include <mutex>
+#include <thread>
+
+namespace
+{
+	// An async recurring timer: it runs on its own thread, so it can't sit in timer_funcs_. Kept here rather
+	// than in Timer.h so the public header's layout doesn't change.
+	struct AsyncTimer
+	{
+		FString identifier;
+		FString moduleName;
+
+		std::mutex mutex;
+		std::condition_variable wake;
+		bool cancelled = false; // set by UnloadTimer / UnloadAllTimers / plugin unload; guarded by mutex
+		bool done = false;      // the thread has released the plugin's callback; guarded by mutex
+		std::thread::id worker; // guarded by mutex
+	};
+
+	std::mutex async_timers_mutex;
+	std::vector<std::shared_ptr<AsyncTimer>> async_timers;
+
+	void FinishAsyncTimer(const std::shared_ptr<AsyncTimer>& timer)
+	{
+		{
+			std::lock_guard<std::mutex> lock(timer->mutex);
+			timer->done = true;
+		}
+		timer->wake.notify_all();
+
+		std::lock_guard<std::mutex> lock(async_timers_mutex);
+		std::erase(async_timers, timer);
+	}
+
+	template <typename Predicate>
+	void CancelAsyncTimers(Predicate matches)
+	{
+		std::lock_guard<std::mutex> lock(async_timers_mutex);
+		for (const auto& timer : async_timers)
+		{
+			if (!matches(*timer))
+				continue;
+
+			{
+				std::lock_guard<std::mutex> timer_lock(timer->mutex);
+				timer->cancelled = true;
+			}
+			timer->wake.notify_all();
+		}
+	}
+} // namespace
+
 namespace API
 {
 	Timer::Timer()
@@ -35,23 +91,68 @@ namespace API
 	{
 		if (async)
 		{
-			std::thread([callback, execution_interval, execution_counter]()
-				{
-					if (execution_counter == -1)
-					{
-						for (;;)
-						{
-							callback();
-							std::this_thread::sleep_for(std::chrono::seconds(execution_interval));
-						}
-					}
+			// Registered so UnloadTimer, UnloadAllTimers and plugin unload can stop it. Before, the thread had
+			// no identifier or module, couldn't be stopped, and kept calling into the plugin after it was freed.
+			auto timer = std::make_shared<AsyncTimer>();
+			timer->identifier = identifier;
+			timer->moduleName = moduleName;
+			{
+				std::lock_guard<std::mutex> lock(async_timers_mutex);
+				async_timers.push_back(timer);
+			}
 
-					for (int i = 0; i < execution_counter; ++i)
+			try
+			{
+				Log::GetLog()->info("Async timer '{}' started by {} (every {} s)", identifier.ToString(), moduleName.ToString(),
+					execution_interval);
+
+				std::thread([timer, callback = std::function<void()>(callback), execution_interval, execution_counter]() mutable
 					{
-						callback();
-						std::this_thread::sleep_for(std::chrono::seconds(execution_interval));
-					}
-				}).detach();
+						{
+							std::lock_guard<std::mutex> lock(timer->mutex);
+							timer->worker = std::this_thread::get_id();
+						}
+
+						while (execution_counter == -1 || execution_counter > 0)
+						{
+							{
+								std::lock_guard<std::mutex> lock(timer->mutex);
+								if (timer->cancelled)
+									break;
+							}
+
+							try
+							{
+								callback();
+							}
+							catch (const std::exception& error)
+							{
+								Log::GetLog()->error("Async timer '{}' threw: {}", timer->identifier.ToString(), error.what());
+							}
+							catch (...)
+							{
+								Log::GetLog()->error("Async timer '{}' threw an unknown exception", timer->identifier.ToString());
+							}
+
+							if (execution_counter > 0 && --execution_counter == 0)
+								break;
+
+							std::unique_lock<std::mutex> lock(timer->mutex);
+							if (timer->wake.wait_for(lock, std::chrono::seconds(execution_interval), [&timer] { return timer->cancelled; }))
+								break;
+						}
+
+						// Release the callback and its captures before allowing the owning DLL to unload.
+						callback = nullptr;
+						FinishAsyncTimer(timer);
+					}).detach();
+			}
+			catch (...)
+			{
+				// Thread startup can fail after registration. A waiter must not be left waiting on that entry.
+				FinishAsyncTimer(timer);
+				throw;
+			}
 		}
 		else
 		{
@@ -63,6 +164,8 @@ namespace API
 
 	void Timer::UnloadTimerInternal(const FString& identifier)
 	{
+		CancelAsyncTimers([&identifier](const AsyncTimer& timer) { return timer.identifier.Equals(identifier); });
+
 		timer_funcs_.erase(std::remove_if(timer_funcs_.begin(), timer_funcs_.end(), 
 			[&](const auto& data)
 			{
@@ -72,11 +175,54 @@ namespace API
 
 	void Timer::UnloadTimersFromModule(const FString& moduleName)
 	{
+		CancelAsyncTimers([&moduleName](const AsyncTimer& timer) { return timer.moduleName.Equals(moduleName); });
+
 		timer_funcs_.erase(std::remove_if(timer_funcs_.begin(), timer_funcs_.end(),
 			[&](const auto& data)
 			{
 				return data->moduleName.Equals(moduleName);
 			}), timer_funcs_.end());
+	}
+
+	bool Timer::WaitForAsyncTimers(const FString& moduleName, std::chrono::milliseconds timeout)
+	{
+		const auto deadline = std::chrono::steady_clock::now() + timeout;
+		for (;;)
+		{
+			std::vector<std::shared_ptr<AsyncTimer>> pending;
+			{
+				std::lock_guard<std::mutex> lock(async_timers_mutex);
+				for (const auto& timer : async_timers)
+				{
+					if (!timer->moduleName.Equals(moduleName))
+						continue;
+
+					std::lock_guard<std::mutex> timer_lock(timer->mutex);
+					if (timer->done)
+						continue;
+
+					timer->cancelled = true;
+					timer->wake.notify_all();
+					pending.push_back(timer);
+				}
+			}
+
+			if (pending.empty())
+				return true;
+
+			for (const auto& timer : pending)
+			{
+				std::unique_lock<std::mutex> lock(timer->mutex);
+				if (timer->worker == std::this_thread::get_id())
+					return false;
+
+				if (!timer->wake.wait_until(lock, deadline, [&timer] { return timer->done; }))
+					return false;
+			}
+			// A running callback can register another timer before it exits. Drain it within the same deadline.
+			if (std::chrono::steady_clock::now() >= deadline)
+				return false;
+		}
 	}
 
 	void Timer::Update()

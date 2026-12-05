@@ -94,6 +94,7 @@ namespace API
 		void CleanupModuleArtifacts(HINSTANCE h_module, const std::string& full_dll_path);
 		void EvictFailedPlugin(HINSTANCE h_module, const std::string& plugin_name, const std::string& full_dll_path);
 		void ReleaseDllDirectory(const std::string& plugin_name);
+		bool WaitForAsyncTimers(const std::string& plugin_name, const std::string& full_dll_path);
 
 		void CheckPluginsDependencies();
 
@@ -109,6 +110,8 @@ namespace API
 		bool save_world_before_reload_{true};
 		time_t next_reload_check_{5};
 		std::set<std::string> prevent_unload_warned_plugins_;
+		// Unloaded, but their DLL was left in memory because an async timer callback hadn't finished
+		std::set<std::string> retained_plugins_;
 
 		std::unordered_map<std::string, DLL_DIRECTORY_COOKIE> dll_dir_cookies_{};
 		bool dll_search_initialized_{ false };
