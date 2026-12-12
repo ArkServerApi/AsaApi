@@ -834,7 +834,13 @@ struct UPrimalItem : UObject
 	void BPShieldBlockedDamage(AShooterCharacter* ForShooterCharacter, float BlockedDamage, const FDamageEvent& DamageEvent, AController* EventInstigator, AActor* DamageCauser, UE::Math::TVector<double>* HitPoint) { if (!HitPoint) throw std::invalid_argument("Null native value parameter"); return NativeCall<void, AShooterCharacter *, float, const FDamageEvent &, AController *, AActor *, UE :: Math :: TVector < double >>(this, "UPrimalItem.BPShieldBlockedDamage(AShooterCharacter*,float,FDamageEvent&,AController*,AActor*,UE::Math::TVector<double>)", ForShooterCharacter, BlockedDamage, DamageEvent, EventInstigator, DamageCauser, *HitPoint); }
 	void BPTributeItemUploaded(UObject* ContextObject) { NativeCall<void, UObject*>(this, "UPrimalItem.BPTributeItemUploaded(UObject*)", ContextObject); }
 	UPrimalItemTrait* GetItemTrait(FName TraitName) { return NativeCall<UPrimalItemTrait*, FName>(this, "UPrimalItem.GetItemTrait(FName)", TraitName); }
-	bool GetInstanceOverrideByValue_IsCursedItem() { return NativeCall<bool>(this, "UPrimalItem.GetInstanceOverrideByValue_IsCursedItem()"); }
+	bool GetInstanceOverrideByValue_IsCursedItem()
+	{
+		auto* sparse = GetPrimalItemSparseClassData(EGetSparseClassDataMethod::ArchetypeIfNull);
+		if (!sparse) throw std::runtime_error("Missing primal item sparse class data");
+		const auto baseValue = GetNativeBitField<bool, unsigned char>(sparse, "FPrimalItemSparseClassData.bIsCursedItem");
+		return NativeCall<bool, bool, UObject*>(nullptr, "USparseDataOverrideManager.Internal_OverridebIsCursedItem(bool,UObject*)", baseValue, this);
+	}
 	bool IsPreventUploadIncludingLiveTuning() { return NativeCall<bool>(this, "UPrimalItem.IsPreventUploadIncludingLiveTuning()"); }
 	void BPNotifyItemRefreshed() { NativeCall<void>(this, "UPrimalItem.BPNotifyItemRefreshed()"); }
 	float BPGetItemDurabilityPercentage() { return NativeCall<float>(this, "UPrimalItem.BPGetItemDurabilityPercentage()"); }

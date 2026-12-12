@@ -44,8 +44,8 @@ public:
 	float& TubeRadiusScaleField() { return *GetNativePointerField<float*>(this, "AWindBoosterTunnel.TubeRadiusScale"); }
 	float& TubePieceLengthField() { return *GetNativePointerField<float*>(this, "AWindBoosterTunnel.TubePieceLength"); }
 	float& TubeMaxDrawDistanceField() { return *GetNativePointerField<float*>(this, "AWindBoosterTunnel.TubeMaxDrawDistance"); }
-	FDelegateHandle& PlayerDataUpdatedHandleField() { return *GetNativePointerField<FDelegateHandle*>(this, "AWindBoosterTunnel.PlayerDataUpdatedHandle"); }
-	bool& bTubeShowsActiveField() { return *GetNativePointerField<bool*>(this, "AWindBoosterTunnel.bTubeShowsActive"); }
+	FDelegateHandle& PlayerDataUpdatedHandleField() = delete;
+	bool& bTubeShowsActiveField() = delete;
 	TArray<TWeakObjectPtr<APrimalDinoCharacter, FWeakObjectPtr>, TSizedDefaultAllocator<32> >& DragonsInVolumeField() { return *GetNativePointerField<TArray<TWeakObjectPtr<APrimalDinoCharacter, FWeakObjectPtr>, TSizedDefaultAllocator<32> >*>(this, "AWindBoosterTunnel.DragonsInVolume"); }
 	TWeakObjectPtr<AWindBoosterTunnel, FWeakObjectPtr>& NextTunnelField() { return *GetNativePointerField<TWeakObjectPtr<AWindBoosterTunnel, FWeakObjectPtr>*>(this, "AWindBoosterTunnel.NextTunnel"); }
 	TWeakObjectPtr<AWindBoosterTunnel, FWeakObjectPtr>& PreviousTunnelField() { return *GetNativePointerField<TWeakObjectPtr<AWindBoosterTunnel, FWeakObjectPtr>*>(this, "AWindBoosterTunnel.PreviousTunnel"); }
@@ -56,7 +56,7 @@ public:
 	void Tick(float DeltaSeconds) { NativeCall<void, float>(this, "AWindBoosterTunnel.Tick(float)", DeltaSeconds); }
 	void ApplyTubeMaterial() { NativeCall<void>(this, "AWindBoosterTunnel.ApplyTubeMaterial()"); }
 	void HandleReachedTunnelEndBP(APrimalDinoCharacter* Dragon) { NativeCall<void, APrimalDinoCharacter*>(this, "AWindBoosterTunnel.HandleReachedTunnelEndBP(APrimalDinoCharacter*)", Dragon); }
-	void HandlePlayerDataUpdated(AShooterPlayerController* PC) { NativeCall<void, AShooterPlayerController*>(this, "AWindBoosterTunnel.HandlePlayerDataUpdated(AShooterPlayerController*)", PC); }
+	void HandlePlayerDataUpdated(AShooterPlayerController* PC) = delete;
 	UE::Math::TVector<double>* GetSplineWorldLocationAtDistance(UE::Math::TVector<double>* result, float Distance) { return NativeCall<UE::Math::TVector<double>*, UE::Math::TVector<double>*, float>(this, "AWindBoosterTunnel.GetSplineWorldLocationAtDistance(float)", result, Distance); }
 	void SetTubeMaterial(UMaterialInterface* NewMaterial) { NativeCall<void, UMaterialInterface*>(this, "AWindBoosterTunnel.SetTubeMaterial(UMaterialInterface*)", NewMaterial); }
 	void OnTunnelVolumeBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult) { NativeCall<void, UPrimitiveComponent*, AActor*, UPrimitiveComponent*, int, bool, const FHitResult&>(this, "AWindBoosterTunnel.OnTunnelVolumeBeginOverlap(UPrimitiveComponent*,AActor*,UPrimitiveComponent*,int,bool,FHitResult&)", OverlappedComponent, OtherActor, OtherComp, OtherBodyIndex, bFromSweep, SweepResult); }

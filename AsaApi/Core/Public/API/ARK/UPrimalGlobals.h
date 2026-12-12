@@ -85,7 +85,7 @@ struct UPrimalGlobals : UObject
 	static void FlushLevelStreamingOnNextCameraUpdate(UWorld* World) { NativeCall<void, UWorld*>(nullptr, "UPrimalGlobals.FlushLevelStreamingOnNextCameraUpdate(UWorld*)", World); }
 	static float Conv_DoubleToFloat(double InDouble) { return NativeCall<float, double>(nullptr, "UPrimalGlobals.Conv_DoubleToFloat(double)", InDouble); }
 	static double Subtract_DoubleDouble(double A, double B) { return NativeCall<double, double, double>(nullptr, "UPrimalGlobals.Subtract_DoubleDouble(double,double)", A, B); }
-	void ShowConfirmationDialog(const FString& TitleText, const FString& MessageText, bool isJustOKBox) { NativeCall<void, const FString&, const FString&, bool>(this, "UPrimalGlobals.ShowConfirmationDialog(FString&,FString&,bool)", TitleText, MessageText, isJustOKBox); }
+	void ShowConfirmationDialog(const FString& TitleText, const FString& MessageText, bool isJustOKBox) { NativeCall<UUI_GenericConfirmationDialog*, const FString&, const FString&, bool>(this, "UPrimalGlobals.ShowConfirmationDialogWidget(FString&,FString&,bool)", TitleText, MessageText, isJustOKBox); }
 	void Serialize(FArchive& Ar) { NativeCall<void, FArchive&>(this, "UPrimalGlobals.Serialize(FArchive&)", Ar); }
 	static void DoPrivilegesNotification(UWorld* world, bool multiplayer) { NativeCall<void, UWorld*, bool>(nullptr, "UPrimalGlobals.DoPrivilegesNotification(UWorld*,bool)", world, multiplayer); }
 	static UClass* GetPrivateStaticClass() { return AsaApi::ResolveClass("UPrimalGlobals"); }

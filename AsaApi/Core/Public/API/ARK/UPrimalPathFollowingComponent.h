@@ -34,7 +34,23 @@ public:
 	void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) { NativeCall<void, float, ELevelTick, FActorComponentTickFunction*>(this, "UPrimalPathFollowingComponent.TickComponent(float,ELevelTick,FActorComponentTickFunction*)", DeltaTime, TickType, ThisTickFunction); }
 	UE::Math::TVector<double>* GetAdditionalGoalOffset(UE::Math::TVector<double>* result) { return NativeCall<UE::Math::TVector<double>*, UE::Math::TVector<double>*>(this, "UPrimalPathFollowingComponent.GetAdditionalGoalOffset()", result); }
 	void OnPathFinished(const FPathFollowingResult& Result) { NativeCall<void, const FPathFollowingResult&>(this, "UPrimalPathFollowingComponent.OnPathFinished(FPathFollowingResult&)", Result); }
-	float CalculateAngleChange(const TArray<UE::Math::TVector<double>, TSizedDefaultAllocator<32> >& PathPoints) { return NativeCall<float, const TArray<UE::Math::TVector<double>, TSizedDefaultAllocator<32> >&>(this, "UPrimalPathFollowingComponent.CalculateAngleChange(TArray<UE::Math::TVector<double>,TSizedDefaultAllocator<32>>&)", PathPoints); }
+	float CalculateAngleChange(const TArray<UE::Math::TVector<double>, TSizedDefaultAllocator<32>>& PathPoints)
+	{
+		if (PathPoints.Num() < 3) return 0.0f;
+
+		double radians = 0.0;
+		auto previous = PathPoints[1] - PathPoints[0];
+		for (int i = 1; i < PathPoints.Num() - 1; ++i)
+		{
+			auto next = PathPoints[i + 1] - PathPoints[i];
+			previous.Normalize();
+			next.Normalize();
+			const auto directionDot = previous.GetSafeNormal2D() | next.GetSafeNormal2D();
+			radians += std::acos(FMath::Clamp(directionDot, -1.0, 1.0));
+			previous = next;
+		}
+		return static_cast<float>(FMath::RadiansToDegrees(radians));
+	}
 	void OnSegmentFinished() { NativeCall<void>(this, "UPrimalPathFollowingComponent.OnSegmentFinished()"); }
 	void OnMoveBlockedBy(const FHitResult& BlockingImpact) { NativeCall<void, const FHitResult&>(this, "UPrimalPathFollowingComponent.OnMoveBlockedBy(FHitResult&)", BlockingImpact); }
 	void FollowPathSegment(float DeltaTime) { NativeCall<void, float>(this, "UPrimalPathFollowingComponent.FollowPathSegment(float)", DeltaTime); }

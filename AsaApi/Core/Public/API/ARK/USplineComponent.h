@@ -71,7 +71,22 @@ public:
 	void ApplyComponentInstanceData(FSplineInstanceData* SplineInstanceData, bool bPostUCS) { NativeCall<void, FSplineInstanceData*, bool>(this, "USplineComponent.ApplyComponentInstanceData(FSplineInstanceData*,bool)", SplineInstanceData, bPostUCS); }
 	void Serialize(FArchive& Ar) { NativeCall<void, FArchive&>(this, "USplineComponent.Serialize(FArchive&)", Ar); }
 	UE::Math::TVector<double>* GetDirectionAtDistanceAlongSpline(UE::Math::TVector<double>* result, float Distance, ESplineCoordinateSpace::Type CoordinateSpace) { return NativeCall<UE::Math::TVector<double>*, UE::Math::TVector<double>*, float, ESplineCoordinateSpace::Type>(this, "USplineComponent.GetDirectionAtDistanceAlongSpline(float,ESplineCoordinateSpace::Type)", result, Distance, CoordinateSpace); }
-	float GetDistanceAlongSplineAtLocation(const UE::Math::TVector<double>& InLocation, ESplineCoordinateSpace::Type CoordinateSpace) { return NativeCall<float, const UE::Math::TVector<double>&, ESplineCoordinateSpace::Type>(this, "USplineComponent.GetDistanceAlongSplineAtLocation(UE::Math::TVector<double>&,ESplineCoordinateSpace::Type)", InLocation, CoordinateSpace); }
+	float GetDistanceAlongSplineAtLocation(const UE::Math::TVector<double>& InLocation, ESplineCoordinateSpace::Type CoordinateSpace)
+	{
+		struct EventParams
+		{
+			UE::Math::TVector<double> InLocation;
+			uint8 CoordinateSpace;
+			float ReturnValue;
+		};
+		static_assert(offsetof(EventParams, CoordinateSpace) == 24);
+		static_assert(offsetof(EventParams, ReturnValue) == 28 && sizeof(EventParams) == 32);
+		EventParams params{InLocation, static_cast<uint8>(CoordinateSpace), 0.0f};
+		auto* function = ClassField()->FindFunctionByName("GetDistanceAlongSplineAtLocation", EIncludeSuperFlag::IncludeSuper);
+		if (!function) throw std::runtime_error("Missing reflected function GetDistanceAlongSplineAtLocation");
+		ProcessEvent(function, &params);
+		return params.ReturnValue;
+	}
 	void SetDefaultSpline() { NativeCall<void>(this, "USplineComponent.SetDefaultSpline()"); }
 	void GetLocationAndTangentAtSplinePoint(int PointIndex, UE::Math::TVector<double>& Location, UE::Math::TVector<double>& Tangent, ESplineCoordinateSpace::Type CoordinateSpace) { NativeCall<void, int, UE::Math::TVector<double>&, UE::Math::TVector<double>&, ESplineCoordinateSpace::Type>(this, "USplineComponent.GetLocationAndTangentAtSplinePoint(int,UE::Math::TVector<double>&,UE::Math::TVector<double>&,ESplineCoordinateSpace::Type)", PointIndex, Location, Tangent, CoordinateSpace); }
 	float GetDistanceAlongSplineAtSplinePoint(int PointIndex) { return NativeCall<float, int>(this, "USplineComponent.GetDistanceAlongSplineAtSplinePoint(int)", PointIndex); }

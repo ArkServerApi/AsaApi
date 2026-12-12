@@ -94,7 +94,10 @@ struct UPrimalLocalProfile : UObject {
 	void Load(bool ForceReload) { NativeCall<void, bool>(this, "UPrimalLocalProfile.Load(bool)", ForceReload); }
 	bool ReleaseArkTributePlayerDataClaim(const FGuid& ClaimId) { return NativeCall<bool, const FGuid&>(this, "UPrimalLocalProfile.ReleaseArkTributePlayerDataClaim(FGuid&)", ClaimId); }
 	void BeginPlay() { NativeCall<void>(this, "UPrimalLocalProfile.BeginPlay()"); }
-	bool HasReachedTributePlayerCharactersLimit(int Limit) { return NativeCall<bool, int>(this, "UPrimalLocalProfile.HasReachedTributePlayerCharactersLimit(int)", Limit); }
+	bool HasReachedTributePlayerCharactersLimit(int Limit, unsigned __int64 PlayerId)
+	{
+		return NativeCall<bool, int, unsigned __int64>(this, "UPrimalLocalProfile.HasReachedTributePlayerCharactersLimit(int,unsigned__int64)", Limit, PlayerId);
+	}
 	void AddArkTributeItem(const FItemNetInfo& ArkItem, bool SaveNow) { NativeCall<void, const FItemNetInfo&, bool>(this, "UPrimalLocalProfile.AddArkTributeItem(FItemNetInfo&,bool)", ArkItem, SaveNow); }
 	TArray<unsigned char, TSizedDefaultAllocator<32> >* SerializeClusterProfileBytes(TArray<unsigned char, TSizedDefaultAllocator<32> >* result) { return NativeCall<TArray<unsigned char, TSizedDefaultAllocator<32> >*, TArray<unsigned char, TSizedDefaultAllocator<32> >*>(this, "UPrimalLocalProfile.SerializeClusterProfileBytes()", result); }
 	bool HasReachedTributeItemsLimit(int Limit) { return NativeCall<bool, int>(this, "UPrimalLocalProfile.HasReachedTributeItemsLimit(int)", Limit); }

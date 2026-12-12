@@ -95,7 +95,7 @@ public:
 	void ValidateInput(ULocalPlayer* LocalPlayer, bool WindowBroughtToForeground, bool bForceSet, bool bAbsolutelyForceIsFromMapLoad) { NativeCall<void, ULocalPlayer*, bool, bool, bool>(this, "UShooterGameViewportClient.ValidateInput(ULocalPlayer*,bool,bool,bool)", LocalPlayer, WindowBroughtToForeground, bForceSet, bAbsolutelyForceIsFromMapLoad); }
 	void ValidateInput(float DeltaSeconds, bool bForceSet, bool bAbsolutelyForceIsFromMapLoad) { NativeCall<void, float, bool, bool>(this, "UShooterGameViewportClient.ValidateInput(float,bool,bool)", DeltaSeconds, bForceSet, bAbsolutelyForceIsFromMapLoad); }
 	void ShowLoadingScreen() { NativeCall<void>(this, "UShooterGameViewportClient.ShowLoadingScreen()"); }
-	void ResetSpawnFlag() { NativeCall<void>(this, "UShooterGameViewportClient.ResetSpawnFlag()"); }
+	void ResetSpawnFlag() { bSpawningNewPlayerField() = false; }
 	void DetachViewportClient() { NativeCall<void>(this, "UShooterGameViewportClient.DetachViewportClient()"); }
 	bool IsDLCUIOpen() { return NativeCall<bool>(this, "UShooterGameViewportClient.IsDLCUIOpen()"); }
 	void UpdateFrameGenerationState() { NativeCall<void>(this, "UShooterGameViewportClient.UpdateFrameGenerationState()"); }
@@ -115,6 +115,7 @@ public:
 	void NotifyPlayerRemoved(int PlayerIndex, ULocalPlayer* RemovedPlayer) { NativeCall<void, int, ULocalPlayer*>(this, "UShooterGameViewportClient.NotifyPlayerRemoved(int,ULocalPlayer*)", PlayerIndex, RemovedPlayer); }
 	FString* WritePNTScreenshot(FString* result, const FString& filename) { return NativeCall<FString*, FString*, const FString&>(this, "UShooterGameViewportClient.WritePNTScreenshot(FString&)", result, filename); }
 	bool CloseAllUIsOnDie(AShooterPlayerController* SPC) { return NativeCall<bool, AShooterPlayerController*>(this, "UShooterGameViewportClient.CloseAllUIsOnDie(AShooterPlayerController*)", SPC); }
-	bool CanAddSplitscreenLocalPlayer(int ControllerId) { return NativeCall<bool, int>(this, "UShooterGameViewportClient.CanAddSplitscreenLocalPlayer(int)", ControllerId); }
+	// AddLocalPlayer rejects local players unconditionally on the 101.9 dedicated build.
+	bool CanAddSplitscreenLocalPlayer(int ControllerId) = delete;
 	bool RemoveLocalPlayer(int ControllerId) { return NativeCall<bool, int>(this, "UShooterGameViewportClient.RemoveLocalPlayer(int)", ControllerId); }
 };

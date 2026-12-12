@@ -600,8 +600,13 @@ struct AShooterGameMode : APrimalGameMode
 	TArray<TSharedPtr<FCompressTaskInfo>, TSizedDefaultAllocator<32> >& CompressTasksField() { return *GetNativePointerField<TArray<TSharedPtr<FCompressTaskInfo>, TSizedDefaultAllocator<32> >*>(this, "AShooterGameMode.CompressTasks"); }
 	TMap<FString, TArray<TArray<TArray<unsigned int, TSizedDefaultAllocator<32> >, TSizedDefaultAllocator<32> >, TSizedDefaultAllocator<32> >, FDefaultSetAllocator, TDefaultMapHashableKeyFuncs<FString, TArray<TArray<TArray<unsigned int, TSizedDefaultAllocator<32> >, TSizedDefaultAllocator<32> >, TSizedDefaultAllocator<32> >, 0> >& LocalInstancedStaticMeshComponentInstancesVisibilityStateField() { return *GetNativePointerField<TMap<FString, TArray<TArray<TArray<unsigned int, TSizedDefaultAllocator<32> >, TSizedDefaultAllocator<32> >, TSizedDefaultAllocator<32> >, FDefaultSetAllocator, TDefaultMapHashableKeyFuncs<FString, TArray<TArray<TArray<unsigned int, TSizedDefaultAllocator<32> >, TSizedDefaultAllocator<32> >, TSizedDefaultAllocator<32> >, 0> >*>(this, "AShooterGameMode.LocalInstancedStaticMeshComponentInstancesVisibilityState"); }
 	UAntiDupeTransactionLog*& AntiDupeTransactionLogField() { return *GetNativePointerField<UAntiDupeTransactionLog**>(this, "AShooterGameMode.AntiDupeTransactionLog"); }
-	double& TimestampField() { return *GetNativePointerField<double*>(this, "AShooterGameMode.Timestamp"); }
-	TWeakObjectPtr<APrimalStructureItemContainer_CropPlot>& CropPlotField() { return *GetNativePointerField<TWeakObjectPtr<APrimalStructureItemContainer_CropPlot>*>(this, "AShooterGameMode.CropPlot"); }
+	struct FAutoWaterRefreshCropData
+	{
+		double Timestamp;
+		TWeakObjectPtr<APrimalStructureItemContainer_CropPlot> CropPlot;
+	};
+	static_assert(sizeof(FAutoWaterRefreshCropData) == 16);
+	static_assert(offsetof(FAutoWaterRefreshCropData, CropPlot) == 8);
 	TArray<FCachedTeamTameListStruct, TSizedDefaultAllocator<32> >& CurrentTeamBatchThatAreUpdatingTheirCachedTeamTameListsField() { return *GetNativePointerField<TArray<FCachedTeamTameListStruct, TSizedDefaultAllocator<32> >*>(this, "AShooterGameMode.CurrentTeamBatchThatAreUpdatingTheirCachedTeamTameLists"); }
 	TArray<FCachedTeamTameListStruct, TSizedDefaultAllocator<32> >& NextTeamBatchtoUpdateCachedTeamTameListsField() { return *GetNativePointerField<TArray<FCachedTeamTameListStruct, TSizedDefaultAllocator<32> >*>(this, "AShooterGameMode.NextTeamBatchtoUpdateCachedTeamTameLists"); }
 	TArray<FPlayersAwaitingUpdatedCachedTeamTameListStruct, TSizedDefaultAllocator<32> >& AllPlayersAwaitingUpdatedCachedTeamTameListsField() { return *GetNativePointerField<TArray<FPlayersAwaitingUpdatedCachedTeamTameListStruct, TSizedDefaultAllocator<32> >*>(this, "AShooterGameMode.AllPlayersAwaitingUpdatedCachedTeamTameLists"); }
@@ -614,7 +619,7 @@ struct AShooterGameMode : APrimalGameMode
 	FTimerHandle& UpdateCachedTeamTameLists_OnIntervalHandleField() { return *GetNativePointerField<FTimerHandle*>(this, "AShooterGameMode.UpdateCachedTeamTameLists_OnIntervalHandle"); }
 	FTimerHandle& ReturnCachedTeamTameListsToAwaitingPlayers_OnIntervalHandleField() { return *GetNativePointerField<FTimerHandle*>(this, "AShooterGameMode.ReturnCachedTeamTameListsToAwaitingPlayers_OnIntervalHandle"); }
 	int& PreviousFrameTimeField() { return *GetNativePointerField<int*>(this, "AShooterGameMode.PreviousFrameTime"); }
-	//TArray<AShooterGameMode::FAutoWaterRefreshCropData, TSizedDefaultAllocator<32> >& AutoWaterRefreshCropQueueField() { return *GetNativePointerField<TArray<AShooterGameMode::FAutoWaterRefreshCropData, TSizedDefaultAllocator<32> >*>(this, "AShooterGameMode.AutoWaterRefreshCropQueue"); }
+	TArray<AShooterGameMode::FAutoWaterRefreshCropData, TSizedDefaultAllocator<32> >& AutoWaterRefreshCropQueueField() { return *GetNativePointerField<TArray<AShooterGameMode::FAutoWaterRefreshCropData, TSizedDefaultAllocator<32> >*>(this, "AShooterGameMode.AutoWaterRefreshCropQueue"); }
 	// Unavailable in UE 5.8.3: no matching current declaration with a supported runtime key
 	// FString& CachedSaveDirectoryOverrideField();
 	int& TicksUntilRegisterField() { return *GetNativePointerField<int*>(this, "AShooterGameMode.TicksUntilRegister"); }

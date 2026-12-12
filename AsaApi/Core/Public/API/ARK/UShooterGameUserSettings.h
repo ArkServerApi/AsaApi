@@ -74,7 +74,8 @@ public:
 	FString& LastDLCTypeSearchStringField() { return *GetNativePointerField<FString*>(this, "UShooterGameUserSettings.LastDLCTypeSearchString"); }
 	bool& LastServerSortAscField() { return *GetNativePointerField<bool*>(this, "UShooterGameUserSettings.LastServerSortAsc"); }
 	bool& LastAutoFavoriteField() { return *GetNativePointerField<bool*>(this, "UShooterGameUserSettings.LastAutoFavorite"); }
-	bool& ShowPlayerServersField() { return *GetNativePointerField<bool*>(this, "UShooterGameUserSettings.ShowPlayerServers"); }
+	bool& ShowPlayerServersField() = delete;
+	bool& ShowNitradoServersField() { return *GetNativePointerField<bool*>(this, "UShooterGameUserSettings.ShowNitradoServers"); }
 	bool& LastServerSearchHideFullField() { return *GetNativePointerField<bool*>(this, "UShooterGameUserSettings.LastServerSearchHideFull"); }
 	bool& LastServerSearchProtectedField() { return *GetNativePointerField<bool*>(this, "UShooterGameUserSettings.LastServerSearchProtected"); }
 	bool& LastPlatformSpecificServerSearchField() { return *GetNativePointerField<bool*>(this, "UShooterGameUserSettings.LastPlatformSpecificServerSearch"); }

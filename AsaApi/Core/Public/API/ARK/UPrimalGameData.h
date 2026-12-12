@@ -478,7 +478,26 @@ struct UPrimalGameData : UObject
 	void LoadSavedGameData() { NativeCall<void>(this, "UPrimalGameData.LoadSavedGameData()"); }
 	int GetNamedExplorerNoteIndex(FName NoteName) { return NativeCall<int, FName>(this, "UPrimalGameData.GetNamedExplorerNoteIndex(FName)", NoteName); }
 	bool HasCosmeticHeadHairDefinition(__int64 ModID, int HeadHairIndex, bool bExcludeDynamic) { return NativeCall<bool, __int64, int, bool>(this, "UPrimalGameData.HasCosmeticHeadHairDefinition(__int64,int,bool)", ModID, HeadHairIndex, bExcludeDynamic); }
-	bool BPPreventAddingLocalPlayer(UWorld* ForWorld, int NumLocalPlayers, AShooterPlayerController* FirstPC, int ControllerId) { return NativeCall<bool, UWorld*, int, AShooterPlayerController*, int>(this, "UPrimalGameData.BPPreventAddingLocalPlayer(UWorld*,int,AShooterPlayerController*,int)", ForWorld, NumLocalPlayers, FirstPC, ControllerId); }
+	bool BPPreventAddingLocalPlayer(UWorld* ForWorld, int NumLocalPlayers, AShooterPlayerController* FirstPC, int ControllerId)
+	{
+		struct EventParams
+		{
+			UWorld* ForWorld;
+			int NumLocalPlayers;
+			AShooterPlayerController* FirstPC;
+			int ControllerId;
+			bool ReturnValue;
+		};
+		static_assert(offsetof(EventParams, ForWorld) == 0 && offsetof(EventParams, NumLocalPlayers) == 8);
+		static_assert(offsetof(EventParams, FirstPC) == 16 && offsetof(EventParams, ControllerId) == 24);
+		static_assert(offsetof(EventParams, ReturnValue) == 28 && sizeof(EventParams) == 32);
+
+		EventParams params{ForWorld, NumLocalPlayers, FirstPC, ControllerId, false};
+		auto* function = ClassField()->FindFunctionByName("BPPreventAddingLocalPlayer", EIncludeSuperFlag::IncludeSuper);
+		if (!function) throw std::runtime_error("Missing reflected event BPPreventAddingLocalPlayer");
+		ProcessEvent(function, &params);
+		return params.ReturnValue;
+	}
 	UTexture2D* GetEngramEntryMapIcon(IDataListEntryInterface* entryInterface) { return NativeCall<UTexture2D*, IDataListEntryInterface*>(this, "UPrimalGameData.GetEngramEntryMapIcon(IDataListEntryInterface*)", entryInterface); }
 	float GetXPMax(ELevelExperienceRampType::Type levelType) { return NativeCall<float, ELevelExperienceRampType::Type>(this, "UPrimalGameData.GetXPMax(ELevelExperienceRampType::Type)", levelType); }
 	float GetTeamTargetingDesirabilityMultiplier(int attackerTeam, int victimTeam) { return NativeCall<float, int, int>(this, "UPrimalGameData.GetTeamTargetingDesirabilityMultiplier(int,int)", attackerTeam, victimTeam); }

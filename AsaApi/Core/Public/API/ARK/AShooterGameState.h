@@ -380,10 +380,10 @@ struct AShooterGameState : AGameState
 	bool& bRiderDinoCollisionField() { return *GetNativePointerField<bool*>(this, "AShooterGameState.bRiderDinoCollision"); }
 	bool& bNeedsPowerToActivateAquaticCompartmentsField() { return *GetNativePointerField<bool*>(this, "AShooterGameState.bNeedsPowerToActivateAquaticCompartments"); }
 	float& PlayerHeatCellSizeField() { return *GetNativePointerField<float*>(this, "AShooterGameState.PlayerHeatCellSize"); }
-	int& PlayerHeatMapGridSizeXField() { return *GetNativePointerField<int*>(this, "AShooterGameState.PlayerHeatMapGridSizeX"); }
-	int& PlayerHeatMapGridSizeYField() { return *GetNativePointerField<int*>(this, "AShooterGameState.PlayerHeatMapGridSizeY"); }
-	float& PlayerHeatMapWorldWidthXField() { return *GetNativePointerField<float*>(this, "AShooterGameState.PlayerHeatMapWorldWidthX"); }
-	float& PlayerHeatMapWorldWidthYField() { return *GetNativePointerField<float*>(this, "AShooterGameState.PlayerHeatMapWorldWidthY"); }
+	int& PlayerHeatMapGridSizeXField() = delete;
+	int& PlayerHeatMapGridSizeYField() = delete;
+	float& PlayerHeatMapWorldWidthXField() = delete;
+	float& PlayerHeatMapWorldWidthYField() = delete;
 	bool& bPlayingDynamicMusicField() { return *GetNativePointerField<bool*>(this, "AShooterGameState.bPlayingDynamicMusic"); }
 	bool& bPlayingDynamicMusic2Field() { return *GetNativePointerField<bool*>(this, "AShooterGameState.bPlayingDynamicMusic2"); }
 	bool& bOverrideCombatMusicField() { return *GetNativePointerField<bool*>(this, "AShooterGameState.bOverrideCombatMusic"); }
@@ -461,7 +461,7 @@ struct AShooterGameState : AGameState
 	bool& bDoCustomCosmeticValidationField() { return *GetNativePointerField<bool*>(this, "AShooterGameState.bDoCustomCosmeticValidation"); }
 	bool& bDoAutomatedModValidationModerationField() { return *GetNativePointerField<bool*>(this, "AShooterGameState.bDoAutomatedModValidationModeration"); }
 	bool& bWasInCaveField() { return *GetNativePointerField<bool*>(this, "AShooterGameState.bWasInCave"); }
-	float& PlayerHeatMapDebugDrawZHeightField() { return *GetNativePointerField<float*>(this, "AShooterGameState.PlayerHeatMapDebugDrawZHeight"); }
+	float& PlayerHeatMapDebugDrawZHeightField() = delete;
 
 	USoundBase*& LastNetDynamicMusicField() { return *GetNativePointerField<USoundBase**>(this, "AShooterGameState.LastNetDynamicMusic"); }
 	TArray<FString, TSizedDefaultAllocator<32> >& PreventDisableDefaultDinoTameClassNamesField() { return *GetNativePointerField<TArray<FString, TSizedDefaultAllocator<32> >*>(this, "AShooterGameState.PreventDisableDefaultDinoTameClassNames"); }
@@ -484,7 +484,7 @@ struct AShooterGameState : AGameState
 	void OnRep_ReplicateLiveTuningOverloadChunks() { NativeCall<void>(this, "AShooterGameState.OnRep_ReplicateLiveTuningOverloadChunks()"); }
 	void OnRep_DoAutomatedModValidationModeration() { NativeCall<void>(this, "AShooterGameState.OnRep_DoAutomatedModValidationModeration()"); }
 	bool AllowOrbitCamera(APrimalCharacter* ForCharacter) { return NativeCall<bool, APrimalCharacter*>(this, "AShooterGameState.AllowOrbitCamera(APrimalCharacter*)", ForCharacter); }
-	EPlayerHeatMapHeatLevel::Level GetPlayerUnderwaterHeatLevel(const UE::Math::TVector<double>& Location) { return NativeCall<EPlayerHeatMapHeatLevel::Level, const UE::Math::TVector<double>&>(this, "AShooterGameState.GetPlayerUnderwaterHeatLevel(UE::Math::TVector<double>&)", Location); }
+	EPlayerHeatMapHeatLevel::Level GetPlayerUnderwaterHeatLevel(const UE::Math::TVector<double>& Location) { return NativeCall<EPlayerHeatMapHeatLevel::Level, UObject*, const UE::Math::TVector<double>&>(nullptr, "UVictoryCore.GetPlayerUnderwaterHeatLevel(UObject*,UE::Math::TVector<double>&)", this, Location); }
 	float GetServerFramerate() { return NativeCall<float>(this, "AShooterGameState.GetServerFramerate()"); }
 	bool IsMassTeleportInProgress(AActor* InitiatingActor) { return NativeCall<bool, AActor*>(this, "AShooterGameState.IsMassTeleportInProgress(AActor*)", InitiatingActor); }
 	bool AllowStartSupplyCrateSpawns() { return NativeCall<bool>(this, "AShooterGameState.AllowStartSupplyCrateSpawns()"); }
@@ -492,7 +492,7 @@ struct AShooterGameState : AGameState
 	void DrawHUDNotifications(AShooterHUD* HUD) { NativeCall<void, AShooterHUD*>(this, "AShooterGameState.DrawHUDNotifications(AShooterHUD*)", HUD); }
 	ACustomActorList* BaseGetCustomActors(FName SearchCustomTag) { return NativeCall<ACustomActorList*, FName>(this, "AShooterGameState.BaseGetCustomActors(FName)", SearchCustomTag); }
 	void LoadedWorld_Implementation() { NativeCall<void>(this, "AShooterGameState.LoadedWorld_Implementation()"); }
-	void InitPlayerHeatMap() { NativeCall<void>(this, "AShooterGameState.InitPlayerHeatMap()"); }
+	void InitPlayerHeatMap() = delete;
 	USoundBase* OverrideDynamicMusic(APrimalCharacter* ForCharacter) { return NativeCall<USoundBase*, APrimalCharacter*>(this, "AShooterGameState.OverrideDynamicMusic(APrimalCharacter*)", ForCharacter); }
 	bool ForceOccludedFloatingHUD(AActor* anActor, AShooterPlayerController* ForPC) { return NativeCall<bool, AActor*, AShooterPlayerController*>(this, "AShooterGameState.ForceOccludedFloatingHUD(AActor*,AShooterPlayerController*)", anActor, ForPC); }
 	UE::Math::TVector<double>* GetLocalPlayerLocation(UE::Math::TVector<double>* result) { return NativeCall<UE::Math::TVector<double>*, UE::Math::TVector<double>*>(this, "AShooterGameState.GetLocalPlayerLocation()", result); }
@@ -511,7 +511,7 @@ struct AShooterGameState : AGameState
 	void ServerUpdateSpawnPropRandomIndex() { NativeCall<void>(this, "AShooterGameState.ServerUpdateSpawnPropRandomIndex()"); }
 	EGamePhase::Type GetGamePhase_Implementation() { return NativeCall<EGamePhase::Type>(this, "AShooterGameState.GetGamePhase_Implementation()"); }
 	void NetUpdateOfflinePvPExpiringTeams(const TArray<int, TSizedDefaultAllocator<32> >& NewPreventOfflinePvPExpiringTeams, const TArray<float, TSizedDefaultAllocator<32> >& NewPreventOfflinePvPExpiringTimes) { NativeCall<void, const TArray<int, TSizedDefaultAllocator<32> >&, const TArray<float, TSizedDefaultAllocator<32> >&>(this, "AShooterGameState.NetUpdateOfflinePvPExpiringTeams(TArray<int,TSizedDefaultAllocator<32>>&,TArray<float,TSizedDefaultAllocator<32>>&)", NewPreventOfflinePvPExpiringTeams, NewPreventOfflinePvPExpiringTimes); }
-	EPlayerHeatMapHeatLevel::Level GetPlayerHeatLevel(const UE::Math::TVector<double>& Location) { return NativeCall<EPlayerHeatMapHeatLevel::Level, const UE::Math::TVector<double>&>(this, "AShooterGameState.GetPlayerHeatLevel(UE::Math::TVector<double>&)", Location); }
+	EPlayerHeatMapHeatLevel::Level GetPlayerHeatLevel(const UE::Math::TVector<double>& Location, UObject* Context) { return NativeCall<EPlayerHeatMapHeatLevel::Level, const UE::Math::TVector<double>&, UObject*>(this, "AShooterGameState.GetPlayerHeatLevel(UE::Math::TVector<double>&,UObject*)", Location, Context); }
 	void HandleActorEvent(AActor* ForActor, FName NameParam, UE::Math::TVector<double>* VecParam) { if (!VecParam) throw std::invalid_argument("Null native value parameter"); return NativeCall<void, AActor *, FName, UE :: Math :: TVector < double >>(this, "AShooterGameState.HandleActorEvent(AActor*,FName,UE::Math::TVector<double>)", ForActor, NameParam, *VecParam); }
 	void HandleInitializedGameState() { NativeCall<void>(this, "AShooterGameState.HandleInitializedGameState()"); }
 	bool AllowTribeManagement() { return NativeCall<bool>(this, "AShooterGameState.AllowTribeManagement()"); }

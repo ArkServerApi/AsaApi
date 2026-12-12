@@ -48,8 +48,33 @@ struct UPrimalPlayerData : UObject
 	void SavePlayerData(UWorld* ForWorld, bool bSkipBuffRefresh) { NativeCall<void, UWorld*, bool>(this, "UPrimalPlayerData.SavePlayerData(UWorld*,bool)", ForWorld, bSkipBuffRefresh); }
 	UWorld* GetWorld()const { return NativeCall<UWorld*>(this, "UPrimalPlayerData.GetWorld()"); }
 	int GetPlayerHexagonCount_Implementation() { return NativeCall<int>(this, "UPrimalPlayerData.GetPlayerHexagonCount_Implementation()"); }
-	bool HasGeneralizedAchievementTag(FName Tag) { return NativeCall<bool, FName>(this, "UPrimalPlayerData.HasGeneralizedAchievementTag(FName)", Tag); }
-	void GrantGeneralizedAchievementTag(FName ObtainedAchievementTag, AShooterPlayerController* ForPC) { NativeCall<void, FName, AShooterPlayerController*>(this, "UPrimalPlayerData.GrantGeneralizedAchievementTag(FName,AShooterPlayerController*)", ObtainedAchievementTag, ForPC); }
+	bool HasGeneralizedAchievementTag(FName Tag)
+	{
+		struct EventParams
+		{
+			FName Tag;
+			bool ReturnValue;
+		};
+		static_assert(offsetof(EventParams, ReturnValue) == 8 && sizeof(EventParams) == 12);
+		EventParams params{Tag, false};
+		auto* function = ClassField()->FindFunctionByName("HasGeneralizedAchievementTag", EIncludeSuperFlag::IncludeSuper);
+		if (!function) throw std::runtime_error("Missing reflected event HasGeneralizedAchievementTag");
+		ProcessEvent(function, &params);
+		return params.ReturnValue;
+	}
+	void GrantGeneralizedAchievementTag(FName ObtainedAchievementTag, AShooterPlayerController* ForPC)
+	{
+		struct EventParams
+		{
+			FName Tag;
+			AShooterPlayerController* ForPC;
+		};
+		static_assert(offsetof(EventParams, ForPC) == 8 && sizeof(EventParams) == 16);
+		EventParams params{ObtainedAchievementTag, ForPC};
+		auto* function = ClassField()->FindFunctionByName("GrantGeneralizedAchievementTag", EIncludeSuperFlag::IncludeSuper);
+		if (!function) throw std::runtime_error("Missing reflected event GrantGeneralizedAchievementTag");
+		ProcessEvent(function, &params);
+	}
 	void GiveWorldItemSets(AShooterCharacter* NewPawn, int AppID) { NativeCall<void, AShooterCharacter*, int>(this, "UPrimalPlayerData.GiveWorldItemSets(AShooterCharacter*,int)", NewPawn, AppID); }
 	bool MatchesPlayer(AShooterPlayerState* aPlayerState, bool bCheckForExistingPlayer, int WithLocalPlayerIndex) { return NativeCall<bool, AShooterPlayerState*, bool, int>(this, "UPrimalPlayerData.MatchesPlayer(AShooterPlayerState*,bool,int)", aPlayerState, bCheckForExistingPlayer, WithLocalPlayerIndex); }
 	void SetSubscribedApp(int AppID, AShooterPlayerController* ForPC) { NativeCall<void, int, AShooterPlayerController*>(this, "UPrimalPlayerData.SetSubscribedApp(int,AShooterPlayerController*)", AppID, ForPC); }

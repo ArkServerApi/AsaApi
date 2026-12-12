@@ -26,7 +26,7 @@ public:
 	void SetupForInstigator() { NativeCall<void>(this, "APrimalBuff_WindTunnel.SetupForInstigator()"); }
 	void Tick(float DeltaSeconds) { NativeCall<void, float>(this, "APrimalBuff_WindTunnel.Tick(float)", DeltaSeconds); }
 	void Deactivate() { NativeCall<void>(this, "APrimalBuff_WindTunnel.Deactivate()"); }
-	void SetTunnelData(AWindBoosterTunnel* InTunnel) { NativeCall<void, AWindBoosterTunnel*>(this, "APrimalBuff_WindTunnel.SetTunnelData(AWindBoosterTunnel*)", InTunnel); }
+	void SetTunnelData(AWindBoosterTunnel* InTunnel, bool TunnelFlag) { NativeCall<void, AWindBoosterTunnel*, bool>(this, "APrimalBuff_WindTunnel.SetTunnelData(AWindBoosterTunnel*,bool)", InTunnel, TunnelFlag); }
 
 	TWeakObjectPtr<AWindBoosterTunnel, FWeakObjectPtr>& SourceTunnelField() { return *GetNativePointerField<TWeakObjectPtr<AWindBoosterTunnel, FWeakObjectPtr>*>(this, "APrimalBuff_WindTunnel.SourceTunnel"); }
 	UE::Math::TRotator<double>& LastAssistRotationField() { return *GetNativePointerField<UE::Math::TRotator<double>*>(this, "APrimalBuff_WindTunnel.LastAssistRotation"); }
@@ -34,7 +34,7 @@ public:
 	UE::Math::TVector<double>& RailCameraAcrossField() { return *GetNativePointerField<UE::Math::TVector<double>*>(this, "APrimalBuff_WindTunnel.RailCameraAcross"); }
 	static void SetCaptureDistance_WrapperImpl(void* Object, const void* InValue) { NativeCall<void, void*, const void*>(nullptr, "APrimalBuff_WindTunnel.SetCaptureDistance_WrapperImpl(void*,void*)", Object, InValue); }
 	void UpdateCameraAssist(APrimalDinoCharacter& Dragon, const UDracoFlightMovementComponent& FlightComp, const FWindTunnelRideSample& Ride, float DeltaSeconds) { NativeCall<void, APrimalDinoCharacter&, const UDracoFlightMovementComponent&, const FWindTunnelRideSample&, float>(this, "APrimalBuff_WindTunnel.UpdateCameraAssist(APrimalDinoCharacter&,UDracoFlightMovementComponent&,FWindTunnelRideSample&,float)", Dragon, FlightComp, Ride, DeltaSeconds); }
-	float GetCarryHold(UE::Math::TVector<double>* OutTunnelDirection) { return NativeCall<float, UE::Math::TVector<double>*>(this, "APrimalBuff_WindTunnel.GetCarryHold(UE::Math::TVector<double>*)", OutTunnelDirection); }
+	float GetCarryHold(UE::Math::TVector<double>* OutTunnelDirection, float* OutValue = nullptr) { return NativeCall<float, UE::Math::TVector<double>*, float*>(this, "APrimalBuff_WindTunnel.GetCarryHold(UE::Math::TVector<double>*,float*)", OutTunnelDirection, OutValue); }
 	static void SetSourceTunnel_WrapperImpl(void* Object, const void* InValue) { NativeCall<void, void*, const void*>(nullptr, "APrimalBuff_WindTunnel.SetSourceTunnel_WrapperImpl(void*,void*)", Object, InValue); }
 	void GetRideCenterline(float RideDistance, UE::Math::TVector<double>& OutLocation, UE::Math::TVector<double>& OutDirection) { NativeCall<void, float, UE::Math::TVector<double>&, UE::Math::TVector<double>&>(this, "APrimalBuff_WindTunnel.GetRideCenterline(float,UE::Math::TVector<double>&,UE::Math::TVector<double>&)", RideDistance, OutLocation, OutDirection); }
 	bool IsBeforeCarryEnd(const FWindTunnelRideSample& Ride) { return NativeCall<bool, const FWindTunnelRideSample&>(this, "APrimalBuff_WindTunnel.IsBeforeCarryEnd(FWindTunnelRideSample&)", Ride); }

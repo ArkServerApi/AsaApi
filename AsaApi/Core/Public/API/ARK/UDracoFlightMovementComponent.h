@@ -294,7 +294,16 @@ public:
 	bool StartGetMeDash(AShooterCharacter* TargetCharacter, const UE::Math::TVector<double>& TargetLocation) { return NativeCall<bool, AShooterCharacter*, const UE::Math::TVector<double>&>(this, "UDracoFlightMovementComponent.StartGetMeDash(AShooterCharacter*,UE::Math::TVector<double>&)", TargetCharacter, TargetLocation); }
 	void OnMovementUpdated(float DeltaSeconds, const UE::Math::TVector<double>& OldLocation, const UE::Math::TVector<double>& OldVelocity) { NativeCall<void, float, const UE::Math::TVector<double>&, const UE::Math::TVector<double>&>(this, "UDracoFlightMovementComponent.OnMovementUpdated(float,UE::Math::TVector<double>&,UE::Math::TVector<double>&)", DeltaSeconds, OldLocation, OldVelocity); }
 	bool StartDashInternal(const FDragonDashParams& Params, double StartTimeSeconds) { return NativeCall<bool, const FDragonDashParams&, double>(this, "UDracoFlightMovementComponent.StartDashInternal(FDragonDashParams&,double)", Params, StartTimeSeconds); }
-	void NetNotifyDiveImpactHit(const FHitResult& Hit) { NativeCall<void, const FHitResult&>(this, "UDracoFlightMovementComponent.NetNotifyDiveImpactHit(FHitResult&)", Hit); }
+	void NetNotifyDiveImpactHit(const FHitResult& Hit)
+	{
+		auto* function = ClassField()->FindFunctionByName("NetNotifyDiveImpactHit", EIncludeSuperFlag::IncludeSuper);
+		if (!function) throw std::runtime_error("Missing reflected event NetNotifyDiveImpactHit");
+
+		// FHitResult overlays native storage. This event takes one 264-byte const input.
+		alignas(16) unsigned char params[264];
+		NativeCall<FHitResult*, const FHitResult&>(params, "FHitResult.FHitResult(FHitResult&)", Hit);
+		ProcessEvent(function, params);
+	}
 	void UpdateDashControlRotationToTarget(const UE::Math::TVector<double>& DashLocation, float DeltaSeconds) { NativeCall<void, const UE::Math::TVector<double>&, float>(this, "UDracoFlightMovementComponent.UpdateDashControlRotationToTarget(UE::Math::TVector<double>&,float)", DashLocation, DeltaSeconds); }
 	bool GetWindTunnelCameraLocation(const UE::Math::TVector<double>& CameraLocation, const UE::Math::TRotator<double>& CameraRotation, UE::Math::TVector<double>& OutLocation) { return NativeCall<bool, const UE::Math::TVector<double>&, const UE::Math::TRotator<double>&, UE::Math::TVector<double>&>(this, "UDracoFlightMovementComponent.GetWindTunnelCameraLocation(UE::Math::TVector<double>&,UE::Math::TRotator<double>&,UE::Math::TVector<double>&)", CameraLocation, CameraRotation, OutLocation); }
 	bool TryTeleportOwnerToGetMeStagingPoint(AShooterCharacter* TargetCharacter, const UE::Math::TVector<double>& TargetLocation) { return NativeCall<bool, AShooterCharacter*, const UE::Math::TVector<double>&>(this, "UDracoFlightMovementComponent.TryTeleportOwnerToGetMeStagingPoint(AShooterCharacter*,UE::Math::TVector<double>&)", TargetCharacter, TargetLocation); }

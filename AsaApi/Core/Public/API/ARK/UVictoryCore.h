@@ -3,6 +3,20 @@
 
 struct UVictoryCore : UVictoryCoreHighest
 {
+private:
+	template <typename T>
+	static int FindLoadedParentClass(const TSubclassOf<UObject>* childClass, const TArray<TSoftClassPtr<T>, TSizedDefaultAllocator<32>>* ParentClassesArray)
+	{
+		if (!childClass || !childClass->uClass || !ParentClassesArray) return INDEX_NONE;
+		for (int i = 0; i < ParentClassesArray->Num(); ++i)
+		{
+			const auto* parent = (*ParentClassesArray)[i].Get();
+			if (parent && childClass->uClass->IsChildOf(parent)) return i;
+		}
+		return INDEX_NONE;
+	}
+
+public:
 	// Fields
 
 	// Bitfields
@@ -146,7 +160,10 @@ struct UVictoryCore : UVictoryCoreHighest
 	static UE::Math::TVector<double>* GetRandomNavigatablePointAroundLocationWithinMinAndMaxRadius(UE::Math::TVector<double>* result, struct UObject* WorldContextObject, UE::Math::TVector<double>* AroundLocation, float MinRadius, float MaxRadius) { return NativeCall<UE::Math::TVector<double>*, UE::Math::TVector<double>*, struct UObject*, UE::Math::TVector<double>*, float, float>(nullptr, "UVictoryCore.GetRandomNavigatablePointAroundLocationWithinMinAndMaxRadius(UObject*,UE::Math::TVector<double>,float,float)", result, WorldContextObject, AroundLocation, MinRadius, MaxRadius); }
 	static int IsStringContainedInArray(const class FString* StringToFind, const class TArray<FString, TSizedDefaultAllocator<32> >* ArrayOfStrings) { return NativeCall<int, const class FString*, const class TArray<FString, TSizedDefaultAllocator<32> >*>(nullptr, "UVictoryCore.IsStringContainedInArray(FString&,TArray<FString,TSizedDefaultAllocator<32>>&)", StringToFind, ArrayOfStrings); }
 	static FString* BPGetPrimaryMapName(FString* result, struct UObject* WorldContextObject) { return NativeCall<FString*, FString*, struct UObject*>(nullptr, "UVictoryCore.BPGetPrimaryMapName(UObject*)", result, WorldContextObject); }
-	static int IsChildOfClassesSoftRefT(struct TSubclassOf<UObject>* childClass, const class TArray<TSoftClassPtr<AShooterWeapon>, TSizedDefaultAllocator<32> >* ParentClassesArray) { return NativeCall<int, struct TSubclassOf<UObject>*, const class TArray<TSoftClassPtr<AShooterWeapon>, TSizedDefaultAllocator<32> >*>(nullptr, "UVictoryCore.IsChildOfClassesSoftRefT<AShooterWeapon>(TSubclassOf<UObject>,TArray<TSoftClassPtr<AShooterWeapon>,TSizedDefaultAllocator<32>>&)", childClass, ParentClassesArray); }
+	static int IsChildOfClassesSoftRefT(TSubclassOf<UObject>* childClass, const TArray<TSoftClassPtr<AShooterWeapon>, TSizedDefaultAllocator<32>>* ParentClassesArray)
+	{
+		return FindLoadedParentClass(childClass, ParentClassesArray);
+	}
 	static bool CallArbitraryFunction(struct TSoftObjectPtr<UObject>* TargetSoftPtr, class FString* FunctionName, struct UObject* Executor, const struct FFunctionParams_NoArrays* ArbitraryFunctionParams) { return NativeCall<bool, struct TSoftObjectPtr<UObject>*, class FString*, struct UObject*, const struct FFunctionParams_NoArrays*>(nullptr, "UVictoryCore.CallArbitraryFunction(TSoftObjectPtr<UObject>,FString,UObject*,FFunctionParams_NoArrays&)", TargetSoftPtr, FunctionName, Executor, ArbitraryFunctionParams); }
 	static bool IsClubArk() { return NativeCall<bool>(nullptr, "UVictoryCore.IsClubArk()"); }
 	static bool IsModInstalled(long ModID) { return NativeCall<bool, __int64>(nullptr, "UVictoryCore.IsModInstalled(__int64)", static_cast<__int64>(ModID)); }
@@ -653,7 +670,10 @@ struct UVictoryCore : UVictoryCoreHighest
 	static AActor* GetMissionActorOfType(struct UObject* WorldContextObject, struct TSubclassOf<AMissionType>* theMissionType, bool bExactMatch) { return NativeCall<AActor*, struct UObject*, struct TSubclassOf<AMissionType>*, bool>(nullptr, "UVictoryCore.GetMissionActorOfType(UObject*,TSubclassOf<AMissionType>,bool)", WorldContextObject, theMissionType, bExactMatch); }
 	static void AddFoliageCapsuleInteractionEffect(struct UObject* WorldContextObject, UE::Math::TVector<double>* Location, UE::Math::TVector<double>* ExtraCapsuleLocation, float Radius, UE::Math::TVector<double>* Velocity, float FoliageInteractionStrength, float FoliagePlasticity, bool DontAddIfOverLimits) { NativeCall<void, struct UObject*, UE::Math::TVector<double>*, UE::Math::TVector<double>*, float, UE::Math::TVector<double>*, float, float, bool>(nullptr, "UVictoryCore.AddFoliageCapsuleInteractionEffect(UObject*,UE::Math::TVector<double>,UE::Math::TVector<double>,float,UE::Math::TVector<double>,float,float,bool)", WorldContextObject, Location, ExtraCapsuleLocation, Radius, Velocity, FoliageInteractionStrength, FoliagePlasticity, DontAddIfOverLimits); }
 	static bool NetIDOwnsShoulderDragon(const struct UObject* WorldContextObject, const struct FUniqueNetIdRepl* OwnerNetID, bool CheckOffline) { return NativeCall<bool, const struct UObject*, const struct FUniqueNetIdRepl*, bool>(nullptr, "UVictoryCore.NetIDOwnsShoulderDragon(UObject*,FUniqueNetIdRepl&,bool)", WorldContextObject, OwnerNetID, CheckOffline); }
-	static int IsChildOfClassesSoftRefT(struct TSubclassOf<UObject>* childClass, const class TArray<TSoftClassPtr<APrimalBuff>, TSizedDefaultAllocator<32> >* ParentClassesArray) { return NativeCall<int, struct TSubclassOf<UObject>*, const class TArray<TSoftClassPtr<APrimalBuff>, TSizedDefaultAllocator<32> >*>(nullptr, "UVictoryCore.IsChildOfClassesSoftRefT<APrimalBuff>(TSubclassOf<UObject>,TArray<TSoftClassPtr<APrimalBuff>,TSizedDefaultAllocator<32>>&)", childClass, ParentClassesArray); }
+	static int IsChildOfClassesSoftRefT(TSubclassOf<UObject>* childClass, const TArray<TSoftClassPtr<APrimalBuff>, TSizedDefaultAllocator<32>>* ParentClassesArray)
+	{
+		return FindLoadedParentClass(childClass, ParentClassesArray);
+	}
 	static float GetAngleBetweenVectorsPure(UE::Math::TVector<double>* VectorA, UE::Math::TVector<double>* VectorB, UE::Math::TVector<double>* AroundAxis) { return NativeCall<float, UE::Math::TVector<double>*, UE::Math::TVector<double>*, UE::Math::TVector<double>*>(nullptr, "UVictoryCore.GetAngleBetweenVectorsPure(UE::Math::TVector<double>,UE::Math::TVector<double>,UE::Math::TVector<double>)", VectorA, VectorB, AroundAxis); }
 	static UObject* BPLoadObject(const class FString* PathName) { return NativeCall<UObject*, const class FString*>(nullptr, "UVictoryCore.BPLoadObject(FString&)", PathName); }
 	static void VisualLog_Histogram(struct AActor* Actor, UE::Math::TVector2<double>* DataSample, FName GraphName, FName DataName) { NativeCall<void, struct AActor*, UE::Math::TVector2<double>*, FName, FName>(nullptr, "UVictoryCore.VisualLog_Histogram(AActor*,UE::Math::TVector2<double>,FName,FName)", Actor, DataSample, GraphName, DataName); }

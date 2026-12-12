@@ -295,7 +295,22 @@ public:
 	FName FindConstraintBoneName(int ConstraintIndex) { using AsaReturnType = FName; alignas(AsaReturnType) unsigned char AsaReturnBytes[sizeof(AsaReturnType)]; auto* AsaReturnPointer = reinterpret_cast<AsaReturnType*>(AsaReturnBytes); auto* AsaReturnedPointer = NativeCall<AsaReturnType*, AsaReturnType*, int>(this, "USkeletalMeshComponent.FindConstraintBoneName(int)", AsaReturnPointer, ConstraintIndex); if (AsaReturnedPointer != AsaReturnPointer) throw std::runtime_error("Unexpected native result buffer"); std::unique_ptr<AsaReturnType, void(*)(AsaReturnType*)> AsaReturnOwner(std::launder(AsaReturnPointer), [](AsaReturnType* value) { value->~AsaReturnType(); }); return MoveTemp(*AsaReturnOwner); }
 	void PrimalResolveAsset() { NativeCall<void>(this, "USkeletalMeshComponent.PrimalResolveAsset()"); }
 	void ClearCachedAnimProperties() { NativeCall<void>(this, "USkeletalMeshComponent.ClearCachedAnimProperties()"); }
-	bool IsPlayingMontage(UAnimMontage* Montage, float TimeFromEndToConsiderFinished) { return NativeCall<bool, UAnimMontage*, float>(this, "USkeletalMeshComponent.IsPlayingMontage(UAnimMontage*,float)", Montage, TimeFromEndToConsiderFinished); }
+	bool IsPlayingMontage(UAnimMontage* Montage, float TimeFromEndToConsiderFinished)
+	{
+		struct EventParams
+		{
+			UAnimMontage* Montage;
+			float TimeFromEndToConsiderFinished;
+			bool ReturnValue;
+		};
+		static_assert(offsetof(EventParams, TimeFromEndToConsiderFinished) == 8);
+		static_assert(offsetof(EventParams, ReturnValue) == 12 && sizeof(EventParams) == 16);
+		EventParams params{Montage, TimeFromEndToConsiderFinished, false};
+		auto* function = ClassField()->FindFunctionByName("IsPlayingMontage", EIncludeSuperFlag::IncludeSuper);
+		if (!function) throw std::runtime_error("Missing reflected function IsPlayingMontage");
+		ProcessEvent(function, &params);
+		return params.ReturnValue;
+	}
 	void UpdatePhysicsToRBChannels() { NativeCall<void>(this, "USkeletalMeshComponent.UpdatePhysicsToRBChannels()"); }
 	void RegisterComponentTickFunctions(bool bRegister, bool bSaveAndRestoreComponentTickState) { NativeCall<void, bool, bool>(this, "USkeletalMeshComponent.RegisterComponentTickFunctions(bool,bool)", bRegister, bSaveAndRestoreComponentTickState); }
 	const FBlendedHeapCurve& GetAnimCurves() { return NativeCall<const FBlendedHeapCurve&>(this, "USkeletalMeshComponent.GetAnimCurves()"); }

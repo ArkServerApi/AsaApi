@@ -2,6 +2,13 @@
 
 #include "../../IApiUtils.h"
 
+inline UE::Math::TQuat<double>* AActor::GetActorQuat(UE::Math::TQuat<double>* result)
+{
+    auto* root = RootComponentField().Get();
+    *result = root ? root->ComponentToWorldField().GetRotation() : UE::Math::TQuat<double>::Identity;
+    return result;
+}
+
 // Actor extensions
 
 FORCEINLINE FVector ActorExtensions::GetActorForwardVector()

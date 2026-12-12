@@ -1470,7 +1470,7 @@ struct AShooterPlayerController : ABasePlayerController
 	FDiscordUniqueID& DiscordUserIDField() { return *GetNativePointerField<FDiscordUniqueID*>(this, "AShooterPlayerController.DiscordUserID"); }
 	FTimerHandle& MainLobbyJoinTimerField() { return *GetNativePointerField<FTimerHandle*>(this, "AShooterPlayerController.MainLobbyJoinTimer"); }
 	FDelegateHandle& OnFriendsChangedHandleField() { return *GetNativePointerField<FDelegateHandle*>(this, "AShooterPlayerController.OnFriendsChangedHandle"); }
-	FTimerHandle& UpdatedPlayerDataTimerHandleField() { return *GetNativePointerField<FTimerHandle*>(this, "AShooterPlayerController.UpdatedPlayerDataTimerHandle"); }
+	FTimerHandle& UpdatedPlayerDataTimerHandleField() = delete;
 	FOnClientReceiveStructuresPlacedOnFloor& OnClientReceiveStructuresPlacedOnFloorField() { return *GetNativePointerField<FOnClientReceiveStructuresPlacedOnFloor*>(this, "AShooterPlayerController.OnClientReceiveStructuresPlacedOnFloor"); }
 	FOnBountyCategoryProgressed& OnBountyCategoryProgressedField() { return *GetNativePointerField<FOnBountyCategoryProgressed*>(this, "AShooterPlayerController.OnBountyCategoryProgressed"); }
 	FUserCosmeticInfo& UserCosmeticInfoField() { return *GetNativePointerField<FUserCosmeticInfo*>(this, "AShooterPlayerController.UserCosmeticInfo"); }
@@ -1504,7 +1504,8 @@ struct AShooterPlayerController : ABasePlayerController
 	BitFieldValue<bool, unsigned char> bPendingReceivedTradeDataForRequestingMarket() { return { this, "AShooterPlayerController.bPendingReceivedTradeDataForRequestingMarket"}; }
 	BitFieldValue<bool, unsigned __int32> bSprintInputPressed() { return { this, "AShooterPlayerController.bSprintInputPressed"}; }
 	BitFieldValue<bool, unsigned __int32> bHasSelectedAMultiuseOptionWhileInventoryButtonIsHeld() { return { this, "AShooterPlayerController.bHasSelectedAMultiuseOptionWhileInventoryButtonIsHeld"}; }
-	BitFieldValue<bool, unsigned __int32> bIsMinimapMarkersDirty() { return { this, "AShooterPlayerController.bIsMinimapMarkersDirty"}; }
+	// The legacy dirty-marker pass and its flag were removed from 101.9.
+	BitFieldValue<bool, unsigned __int32> bIsMinimapMarkersDirty() = delete;
 	BitFieldValue<bool, unsigned char> bUseBPGetExtraWaypointsSOTF() { return { this, "AShooterPlayerController.bUseBPGetExtraWaypointsSOTF"}; }
 	bool IsGameInputAllowed() { return NativeCall<bool>(this, "AShooterPlayerController.IsGameInputAllowed()"); }
 	void ClientOnMarketInfoUpdated(const FMarketInfo& NewMarketInfo) { NativeCall<void, const FMarketInfo&>(this, "AShooterPlayerController.ClientOnMarketInfoUpdated(FMarketInfo&)", NewMarketInfo); }
@@ -1520,7 +1521,7 @@ struct AShooterPlayerController : ABasePlayerController
 	void Server_SetWantsForcedMovement_Implementation(int Direction) { NativeCall<void, int>(this, "AShooterPlayerController.Server_SetWantsForcedMovement_Implementation(int)", Direction); }
 	void ClientReceivePlayerDataArray_AppendPlayerDataChunk(const TArray<unsigned char, TSizedDefaultAllocator<32> >& PlayerDataChunk) { NativeCall<void, const TArray<unsigned char, TSizedDefaultAllocator<32> >&>(this, "AShooterPlayerController.ClientReceivePlayerDataArray_AppendPlayerDataChunk(TArray<unsignedchar,TSizedDefaultAllocator<32>>&)", PlayerDataChunk); }
 	void PlayHitMarkerStructureAlly() { NativeCall<void>(this, "AShooterPlayerController.PlayHitMarkerStructureAlly()"); }
-	void UpdateDirtyKnownMinimapMarkers() { NativeCall<void>(this, "AShooterPlayerController.UpdateDirtyKnownMinimapMarkers()"); }
+	void UpdateDirtyKnownMinimapMarkers() = delete;
 	bool ShouldTickIfViewportsOnly() { return NativeCall<bool>(this, "AShooterPlayerController.ShouldTickIfViewportsOnly()"); }
 	void OnSpectatorIncreaseBaseSpeedStart_Implementation() { NativeCall<void>(this, "AShooterPlayerController.OnSpectatorIncreaseBaseSpeedStart_Implementation()"); }
 	static FString* GetPingTitleForActor(FString* result, const AActor* ForActor) { return NativeCall<FString*, FString*, const AActor*>(nullptr, "AShooterPlayerController.GetPingTitleForActor(AActor*)", result, ForActor); }
@@ -1730,9 +1731,9 @@ struct AShooterPlayerController : ABasePlayerController
 	bool IsMilestoneBoardTree(FName ForTreeName) { return NativeCall<bool, FName>(this, "AShooterPlayerController.IsMilestoneBoardTree(FName)", ForTreeName); }
 	void DisableSurfaceCameraInterpolation() { NativeCall<void>(this, "AShooterPlayerController.DisableSurfaceCameraInterpolation()"); }
 	void ServerAcknowledgePossession_Implementation(APawn* P) { NativeCall<void, APawn*>(this, "AShooterPlayerController.ServerAcknowledgePossession_Implementation(APawn*)", P); }
-	void SetActivatableState(IActivatableInterface* InActivatable, bool bIsActivated, bool bAddToRevealedList, bool bNotifyClientActivation) { NativeCall<void, IActivatableInterface*, bool, bool, bool>(this, "AShooterPlayerController.SetActivatableState(IActivatableInterface*,bool,bool,bool)", InActivatable, bIsActivated, bAddToRevealedList, bNotifyClientActivation); }
+	void SetActivatableState(IActivatableInterface* InActivatable, bool bIsActivated, bool bAddToRevealedList, bool bNotifyClientActivation) = delete;
 	void ClientNotifyTorpidityIncrease() { NativeCall<void>(this, "AShooterPlayerController.ClientNotifyTorpidityIncrease()"); }
-	void ClientSyncActivatableState_Implementation(AActor* MarkerActor, bool bIsActivated) { NativeCall<void, AActor*, bool>(this, "AShooterPlayerController.ClientSyncActivatableState_Implementation(AActor*,bool)", MarkerActor, bIsActivated); }
+	void ClientSyncActivatableState_Implementation(AActor* MarkerActor, bool bIsActivated) = delete;
 	void ClientNotifyHitHarvest() { NativeCall<void>(this, "AShooterPlayerController.ClientNotifyHitHarvest()"); }
 	int GetMilestoneProgressAmount(FName MilestoneName) { return NativeCall<int, FName>(this, "AShooterPlayerController.GetMilestoneProgressAmount(FName)", MilestoneName); }
 	void ClientShowCustomModConfirmation(__int64 ModID, const FString& Title, const FString& Message) { NativeCall<void, __int64, const FString&, const FString&>(this, "AShooterPlayerController.ClientShowCustomModConfirmation(__int64,FString&,FString&)", ModID, Title, Message); }
@@ -1858,7 +1859,7 @@ struct AShooterPlayerController : ABasePlayerController
 	void ClientBeginBatchedArkItemChanges() { NativeCall<void>(this, "AShooterPlayerController.ClientBeginBatchedArkItemChanges()"); }
 	void ServerLoadWorld_Implementation() { NativeCall<void>(this, "AShooterPlayerController.ServerLoadWorld_Implementation()"); }
 	void SetLastInventoryRetrievalTime() { NativeCall<void>(this, "AShooterPlayerController.SetLastInventoryRetrievalTime()"); }
-	void ClientSyncActivatableState(AActor* MarkerActor, bool bIsActivated) { NativeCall<void, AActor*, bool>(this, "AShooterPlayerController.ClientSyncActivatableState(AActor*,bool)", MarkerActor, bIsActivated); }
+	void ClientSyncActivatableState(AActor* MarkerActor, bool bIsActivated) = delete;
 	void ServerResizePaint_Implementation(UStructurePaintingComponent* Structure, float AddScaleX, float AddScaleY) { NativeCall<void, UStructurePaintingComponent*, float, float>(this, "AShooterPlayerController.ServerResizePaint_Implementation(UStructurePaintingComponent*,float,float)", Structure, AddScaleX, AddScaleY); }
 	void ClientReceiveItemForStructureSkin(APrimalStructure* ForStructure) { NativeCall<void, APrimalStructure*>(this, "AShooterPlayerController.ClientReceiveItemForStructureSkin(APrimalStructure*)", ForStructure); }
 	void ServerTogglePOIVisibilityForTrackedPlayerWaypoint_ServerLogic(int TrackedPlayerIndex, bool ShouldMarkActive) { NativeCall<void, int, bool>(this, "AShooterPlayerController.ServerTogglePOIVisibilityForTrackedPlayerWaypoint_ServerLogic(int,bool)", TrackedPlayerIndex, ShouldMarkActive); }

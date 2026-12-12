@@ -32,7 +32,15 @@ struct FPrimalTargetableActorSparseClassData
 
     // Functions
 
-    FPrimalTargetableActorSparseClassData& operator=(const FPrimalTargetableActorSparseClassData* __that) { return NativeCall<FPrimalTargetableActorSparseClassData&, const FPrimalTargetableActorSparseClassData*>(this, "FPrimalTargetableActorSparseClassData.operator=(FPrimalTargetableActorSparseClassData&)", __that); }
+    FPrimalTargetableActorSparseClassData& operator=(const FPrimalTargetableActorSparseClassData* other)
+    {
+        if (!other) throw std::invalid_argument("Null sparse class data source");
+        if (this != other)
+        {
+            NativeCall<void, void*, const void*, int>(nullptr, "UE.CoreUObject.Private.Copy<FPrimalTargetableActorSparseClassData>(void*,void*,int)", this, other, 1);
+        }
+        return *this;
+    }
     static UScriptStruct* StaticStruct() { return FindScriptStruct<FPrimalTargetableActorSparseClassData>(); }
 
 

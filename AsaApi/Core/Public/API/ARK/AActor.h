@@ -502,7 +502,7 @@ struct AActor : UPrimalActor, ActorExtensions
 	void OnRep_ReplicateMovement() { NativeCall<void>(this, "AActor.OnRep_ReplicateMovement()"); }
 	float GetGameTimeSinceCreation() { return NativeCall<float>(this, "AActor.GetGameTimeSinceCreation()"); }
 	float ActorGetDistanceToCollision(const UE::Math::TVector<double>& Point, ECollisionChannel TraceChannel, UE::Math::TVector<double>& ClosestPointOnCollision, UPrimitiveComponent** OutPrimitiveComponent) { return NativeCall<float, const UE::Math::TVector<double>&, ECollisionChannel, UE::Math::TVector<double>&, UPrimitiveComponent**>(this, "AActor.ActorGetDistanceToCollision(UE::Math::TVector<double>&,ECollisionChannel,UE::Math::TVector<double>&,UPrimitiveComponent**)", Point, TraceChannel, ClosestPointOnCollision, OutPrimitiveComponent); }
-	UE::Math::TQuat<double>* GetActorQuat(UE::Math::TQuat<double>* result) { return NativeCall<UE::Math::TQuat<double>*, UE::Math::TQuat<double>*>(this, "AActor.GetActorQuat()", result); }
+	UE::Math::TQuat<double>* GetActorQuat(UE::Math::TQuat<double>* result);
 	void MarkComponentsAsGarbage(bool bModify) { NativeCall<void, bool>(this, "AActor.MarkComponentsAsGarbage(bool)", bModify); }
 	void RemoveInstanceComponent(UActorComponent* Component) { NativeCall<void, UActorComponent*>(this, "AActor.RemoveInstanceComponent(UActorComponent*)", Component); }
 	void EndReplication(EEndPlayReason::Type EndPlayReason) { NativeCall<void, EEndPlayReason::Type>(this, "AActor.EndReplication(EEndPlayReason::Type)", EndPlayReason); }

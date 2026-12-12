@@ -110,7 +110,7 @@ public:
 	void AdjustFloorHeight() { NativeCall<void>(this, "UPrimalCharacterMovement.AdjustFloorHeight()"); }
 	void BeginPlay() { NativeCall<void>(this, "UPrimalCharacterMovement.BeginPlay()"); }
 	bool HandlePendingLaunch() { return NativeCall<bool>(this, "UPrimalCharacterMovement.HandlePendingLaunch()"); }
-	float GetJumpZVelocity() { return NativeCall<float>(this, "UPrimalCharacterMovement.GetJumpZVelocity()"); }
+	float GetJumpZVelocity(bool AdditionalFlag) { return NativeCall<float, bool>(this, "UPrimalCharacterMovement.GetJumpZVelocity(bool)", AdditionalFlag); }
 	void UnCrouch(bool bClientSimulation, bool bForce) { NativeCall<void, bool, bool>(this, "UPrimalCharacterMovement.UnCrouch(bool,bool)", bClientSimulation, bForce); }
 	void PhysFlying(float deltaTime, int Iterations, float friction, float brakingDeceleration) { NativeCall<void, float, int, float, float>(this, "UPrimalCharacterMovement.PhysFlying(float,int,float,float)", deltaTime, Iterations, friction, brakingDeceleration); }
 	bool ShouldUseAutonomousCorrectionOffset() { return NativeCall<bool>(this, "UPrimalCharacterMovement.ShouldUseAutonomousCorrectionOffset()"); }

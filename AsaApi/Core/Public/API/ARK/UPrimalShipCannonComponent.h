@@ -93,6 +93,24 @@ public:
 	static bool SolveBallisticArc(const UE::Math::TVector<double>& Muzzle, const UE::Math::TVector<double>& Target, float ProjectileSpeed, float Gravity, UE::Math::TVector<double>& OutLaunchDir) { return NativeCall<bool, const UE::Math::TVector<double>&, const UE::Math::TVector<double>&, float, float, UE::Math::TVector<double>&>(nullptr, "UPrimalShipCannonComponent.SolveBallisticArc(UE::Math::TVector<double>&,UE::Math::TVector<double>&,float,float,UE::Math::TVector<double>&)", Muzzle, Target, ProjectileSpeed, Gravity, OutLaunchDir); }
 	void ConfigureFromMount(const FShipCannonMount& Mount, const FShipCannonMountSettings& Settings) { NativeCall<void, const FShipCannonMount&, const FShipCannonMountSettings&>(this, "UPrimalShipCannonComponent.ConfigureFromMount(FShipCannonMount&,FShipCannonMountSettings&)", Mount, Settings); }
 	void UpdateAimToBandSlot(const UE::Math::TVector<double>& SlotWorldPos, float ProjectileSpeed, float Gravity, float DeltaSeconds) { NativeCall<void, const UE::Math::TVector<double>&, float, float, float>(this, "UPrimalShipCannonComponent.UpdateAimToBandSlot(UE::Math::TVector<double>&,float,float,float)", SlotWorldPos, ProjectileSpeed, Gravity, DeltaSeconds); }
-	static void ComputeAimDeviationDegrees(const UE::Math::TVector<double>& BarrelWorld, const UE::Math::TVector<double>& LaunchDirWorld, float& OutYawDeg, float& OutPitchDeg) { NativeCall<void, const UE::Math::TVector<double>&, const UE::Math::TVector<double>&, float&, float&>(nullptr, "UPrimalShipCannonComponent.ComputeAimDeviationDegrees(UE::Math::TVector<double>&,UE::Math::TVector<double>&,float&,float&)", BarrelWorld, LaunchDirWorld, OutYawDeg, OutPitchDeg); }
+	static void ComputeAimDeviationDegrees(const UE::Math::TVector<double>& BarrelWorld, const UE::Math::TVector<double>& LaunchDirWorld, float& OutYawDeg, float& OutPitchDeg)
+	{
+		const auto barrelDirection = BarrelWorld.GetSafeNormal2D();
+		const auto launchDirection = LaunchDirWorld.GetSafeNormal2D();
+		if (barrelDirection.IsNearlyZero() || launchDirection.IsNearlyZero())
+		{
+			OutYawDeg = 0.0f;
+			OutPitchDeg = 0.0f;
+			return;
+		}
+
+		constexpr float degrees = 180.0f / static_cast<float>(UE_PI);
+		const auto dot = FMath::Clamp(static_cast<float>(barrelDirection | launchDirection), -1.0f, 1.0f);
+		const auto cross = barrelDirection.X * launchDirection.Y - barrelDirection.Y * launchDirection.X;
+		OutYawDeg = std::acos(dot) * (cross < 0.0 ? -degrees : degrees);
+		const auto barrelZ = FMath::Clamp(static_cast<float>(BarrelWorld.Z), -1.0f, 1.0f);
+		const auto launchZ = FMath::Clamp(static_cast<float>(LaunchDirWorld.Z), -1.0f, 1.0f);
+		OutPitchDeg = (std::asin(launchZ) - std::asin(barrelZ)) * degrees;
+	}
 	FName GetMuzzleSocket() { using AsaReturnType = FName; alignas(AsaReturnType) unsigned char AsaReturnBytes[sizeof(AsaReturnType)]; auto* AsaReturnPointer = reinterpret_cast<AsaReturnType*>(AsaReturnBytes); auto* AsaReturnedPointer = NativeCall<AsaReturnType*, AsaReturnType*>(this, "UPrimalShipCannonComponent.GetMuzzleSocket()", AsaReturnPointer); if (AsaReturnedPointer != AsaReturnPointer) throw std::runtime_error("Unexpected native result buffer"); std::unique_ptr<AsaReturnType, void(*)(AsaReturnType*)> AsaReturnOwner(std::launder(AsaReturnPointer), [](AsaReturnType* value) { value->~AsaReturnType(); }); return MoveTemp(*AsaReturnOwner); }
 };

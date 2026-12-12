@@ -178,7 +178,7 @@ public:
 	void SleepPhysics() { NativeCall<void>(this, "UVesselDynamicsComponent.SleepPhysics()"); }
 	void OnRep_SailingShipReplicatedMovement() { NativeCall<void>(this, "UVesselDynamicsComponent.OnRep_SailingShipReplicatedMovement()"); }
 	void SetAngularDamping(float InDamping) { NativeCall<void, float>(this, "UVesselDynamicsComponent.SetAngularDamping(float)", InDamping); }
-	void ApplyKinematicVesselHit(const FHitResult& Hit) { NativeCall<void, const FHitResult&>(this, "UVesselDynamicsComponent.ApplyKinematicVesselHit(FHitResult&)", Hit); }
+	void ApplyKinematicVesselHit(const FHitResult& Hit, float AdditionalValue) { NativeCall<void, const FHitResult&, float>(this, "UVesselDynamicsComponent.ApplyKinematicVesselHit(FHitResult&,float)", Hit, AdditionalValue); }
 	bool IsSimulatingPhysics(FName BoneName) { return NativeCall<bool, FName>(this, "UVesselDynamicsComponent.IsSimulatingPhysics(FName)", BoneName); }
 	UE::Math::TVector<double>* GetVesselVelocityAtPoint(UE::Math::TVector<double>* result, const UE::Math::TVector<double>& WorldPoint) { return NativeCall<UE::Math::TVector<double>*, UE::Math::TVector<double>*, const UE::Math::TVector<double>&>(this, "UVesselDynamicsComponent.GetVesselVelocityAtPoint(UE::Math::TVector<double>&)", result, WorldPoint); }
 	void SetPhysicsAngularVelocityInRadians(UE::Math::TVector<double>* NewAngVel, bool bAddToCurrent, FName BoneName) { if (!NewAngVel) throw std::invalid_argument("Null native value parameter"); return NativeCall<void, UE :: Math :: TVector < double >, bool, FName>(this, "UVesselDynamicsComponent.SetPhysicsAngularVelocityInRadians(UE::Math::TVector<double>,bool,FName)", *NewAngVel, bAddToCurrent, BoneName); }
