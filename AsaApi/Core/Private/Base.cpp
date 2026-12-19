@@ -26,3 +26,13 @@ BitField GetBitField(LPVOID base, const std::string& name)
 {
 	return API::Offsets::Get().GetBitField(base, name);
 }
+
+bool HasOffset(const std::string& name) noexcept
+{
+	return API::Offsets::Get().HasOffset(name);
+}
+
+bool HasBitField(const std::string& name) noexcept
+{
+	return API::Offsets::Get().HasBitField(name);
+}
