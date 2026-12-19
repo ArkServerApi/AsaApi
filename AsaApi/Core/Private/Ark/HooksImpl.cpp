@@ -11,6 +11,11 @@
 #include "HAL/UnrealMemory.h"
 #include <Logger/Logger.h>
 #include <shellapi.h>
+#include <fstream>
+#include <json.hpp>
+#include <initializer_list>
+#include <Tools.h>
+#include "../Offsets.h"
 
 //temp predefines
 struct AShooterGameMode;
@@ -50,20 +55,76 @@ namespace AsaApi
 	DECLARE_HOOK(UShooterCheatManager_Broadcast, void, UShooterCheatManager*, FString*);
 	DECLARE_HOOK(AShooterGameMode_HandleNewPlayer_Implementation, bool, AShooterGameMode*, AShooterPlayerController*, UPrimalPlayerData*, AShooterCharacter*, bool);
 
+	namespace
+	{
+		constexpr const char* kChatHook = "AShooterPlayerController.ServerSendChatMessage_Implementation(FString&,EChatSendMode::Type,int)";
+		constexpr const char* kConsoleCommandHook = "AShooterPlayerController.ConsoleCommand(FString&,bool)";
+		constexpr const char* kOnPossessHook = "AShooterPlayerController.OnPossess(APawn*)";
+
+		// settings.SkipMissingOptionalHooks in config.json, off by default
+		bool SkipMissingOptionalHooksEnabled()
+		{
+			try
+			{
+				std::ifstream file(AsaApi::Tools::GetCurrentDir() + "/config.json");
+				if (!file.is_open())
+					return false;
+
+				nlohmann::json config;
+				file >> config;
+				return config.value("settings", nlohmann::json::object()).value("SkipMissingOptionalHooks", false);
+			}
+			catch (const std::exception& error)
+			{
+				Log::GetLog()->warn("Could not read settings.SkipMissingOptionalHooks from config.json, using false: {}", error.what());
+				return false;
+			}
+		}
+
+		// The API keeps working without an optional hook, only lost_feature goes away. runtime_offsets are the
+		// offsets the detour needs besides the hooked function, so the hook is only set when its detour cannot
+		// run into a missing offset later. False only with SkipMissingOptionalHooks on and an offset missing
+		// from the cache; otherwise the hook is set as before, and a missing offset still ends the process.
+		bool CanSetOptionalHook(bool skip_missing, const char* target, std::initializer_list<const char*> runtime_offsets, const char* lost_feature)
+		{
+			if (!skip_missing)
+				return true;
+
+			std::string missing = API::Offsets::Get().HasOffset(target) ? "" : target;
+			for (const char* key : runtime_offsets)
+				if (!API::Offsets::Get().HasOffset(key))
+					missing += (missing.empty() ? "" : ", ") + std::string(key);
+
+			if (missing.empty())
+				return true;
+
+			Log::GetLog()->error("Skipping optional hook {} (missing: {}). Disabled until the cache has it: {}", target, missing, lost_feature);
+			return false;
+		}
+	} // namespace
+
 	void InitHooks()
 	{
 		auto& hooks = API::game_api->GetHooks();
+		const bool skip_missing = SkipMissingOptionalHooksEnabled();
 		hooks->SetHook("Global.StaticExit()", &Hook_StaticExit, &StaticExit_original);
 		hooks->SetHook("UEngine.Init(IEngineLoop*)", &Hook_UEngine_Init, &UEngine_Init_original);
 		hooks->SetHook("UWorld.Tick(ELevelTick,float)", &Hook_UWorld_Tick, &UWorld_Tick_original);
 		hooks->SetHook("AShooterGameMode.InitGame(FString&,FString&,FString&)", &Hook_AShooterGameMode_InitGame, &AShooterGameMode_InitGame_original);
-		hooks->SetHook("AShooterPlayerController.ServerSendChatMessage_Implementation(FString&,EChatSendMode::Type,int)", &Hook_AShooterPlayerController_ServerSendChatMessage_Impl, &AShooterPlayerController_ServerSendChatMessage_Impl_original);
-		hooks->SetHook("AShooterPlayerController.ConsoleCommand(FString&,bool)", &Hook_AShooterPlayerController_ConsoleCommand, &AShooterPlayerController_ConsoleCommand_original);
+		if (CanSetOptionalHook(skip_missing, kChatHook, { "AShooterPlayerController.LastChatMessageTime", "UWorld.TimeSeconds" },
+			"chat commands and OnChatMessage callbacks"))
+			hooks->SetHook(kChatHook, &Hook_AShooterPlayerController_ServerSendChatMessage_Impl, &AShooterPlayerController_ServerSendChatMessage_Impl_original);
+		if (CanSetOptionalHook(skip_missing, kConsoleCommandHook, { "APlayerController.Player", "UPlayer.ConsoleCommand(FString&,bool)" },
+			"console commands of players, including RunHiddenCommand and plugins.load/unload from the console (RCON keeps them)"))
+			hooks->SetHook(kConsoleCommandHook, &Hook_AShooterPlayerController_ConsoleCommand, &AShooterPlayerController_ConsoleCommand_original);
 		hooks->SetHook("RCONClientConnection.ProcessRCONPacket(RCONPacket&,UWorld*)", &Hook_RCONClientConnection_ProcessRCONPacket, &RCONClientConnection_ProcessRCONPacket_original);
 		hooks->SetHook("AGameState.DefaultTimer()", &Hook_AGameState_DefaultTimer, &AGameState_DefaultTimer_original);
 		hooks->SetHook("AShooterGameMode.BeginPlay()", &Hook_AShooterGameMode_BeginPlay, &AShooterGameMode_BeginPlay_original);
 		hooks->SetHook("URCONServer.Init(FString,int,UShooterCheatManager*)", &Hook_URCONServer_Init, &URCONServer_Init_original);
-		hooks->SetHook("AShooterPlayerController.OnPossess(APawn*)", &Hook_AShooterPlayerController_OnPossess, &AShooterPlayerController_OnPossess_original);
+		// HandleNewPlayer_Implementation still records the player controller on login
+		if (CanSetOptionalHook(skip_missing, kOnPossessHook, { "AShooterPlayerController.GetUniqueNetIdAsString()" },
+			"updating the player controller list on possess"))
+			hooks->SetHook(kOnPossessHook, &Hook_AShooterPlayerController_OnPossess, &AShooterPlayerController_OnPossess_original);
 		hooks->SetHook("AShooterGameMode.Logout(AController*)", &Hook_AShooterGameMode_Logout, &AShooterGameMode_Logout_original);
 		hooks->SetHook("UShooterCheatManager.Broadcast(FString&)", &Hook_UShooterCheatManager_Broadcast, &UShooterCheatManager_Broadcast_original);
 		hooks->SetHook("AShooterGameMode.HandleNewPlayer_Implementation(AShooterPlayerController*,UPrimalPlayerData*,AShooterCharacter*,bool)", &Hook_AShooterGameMode_HandleNewPlayer_Implementation, &AShooterGameMode_HandleNewPlayer_Implementation_original);

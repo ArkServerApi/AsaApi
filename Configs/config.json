@@ -22,6 +22,7 @@
     },
     "SuppressHttpErrors": false,
     "HooksDoNotThrow": false,
+    "SkipMissingOptionalHooks": false,
     "EssentialPlugins": {
       "Enable": false,
       "Plugins": []
