@@ -22,7 +22,6 @@
 #include <variant>
 #include <wincrypt.h>
 
-#include <openssl/err.h>
 #include <openssl/ssl.h>
 #include <openssl/x509.h>
 
@@ -55,49 +54,39 @@ namespace API
 	namespace {
 		constexpr std::size_t MaxUtilityRedirects = 5;
 
-		std::size_t AddWindowsRootStoreToContext(SSL_CTX* sslContext, DWORD storeLocation)
+		int VerifyCertificateChain(X509_STORE_CTX* storeContext, void*)
 		{
-			HCERTSTORE certificateStore = CertOpenStore(
-				CERT_STORE_PROV_SYSTEM_W,
-				0,
-				0,
-				storeLocation | CERT_STORE_OPEN_EXISTING_FLAG | CERT_STORE_READONLY_FLAG,
-				L"ROOT");
-			if (certificateStore == nullptr)
-				return 0;
-
-			X509_STORE* opensslStore = SSL_CTX_get_cert_store(sslContext);
-			std::size_t certificatesAdded = 0;
-			PCCERT_CONTEXT certificate = nullptr;
-			while ((certificate = CertEnumCertificatesInStore(certificateStore, certificate)) != nullptr)
+			HCERTSTORE certificateStore = CertOpenStore(CERT_STORE_PROV_MEMORY, 0, 0, 0, nullptr);
+			PCCERT_CONTEXT serverCertificate = nullptr;
+			const STACK_OF(X509)* sentCertificates = X509_STORE_CTX_get0_untrusted(storeContext);
+			for (int i = 0; i < sk_X509_num(sentCertificates); ++i)
 			{
-				const unsigned char* encodedCertificate = certificate->pbCertEncoded;
-				X509* opensslCertificate = d2i_X509(
-					nullptr, &encodedCertificate, static_cast<long>(certificate->cbCertEncoded));
-				if (opensslCertificate == nullptr)
-				{
-					ERR_clear_error();
-					continue;
-				}
-
-				if (X509_STORE_add_cert(opensslStore, opensslCertificate) == 1)
-					++certificatesAdded;
-				else
-					ERR_clear_error(); // Duplicate roots are expected across Windows stores.
-				X509_free(opensslCertificate);
+				unsigned char* encodedCertificate = nullptr;
+				const int encodedSize = i2d_X509(sk_X509_value(sentCertificates, i), &encodedCertificate);
+				CertAddEncodedCertificateToStore(certificateStore, X509_ASN_ENCODING, encodedCertificate, encodedSize,
+					CERT_STORE_ADD_ALWAYS, i == 0 ? &serverCertificate : nullptr);
+				OPENSSL_free(encodedCertificate);
 			}
 
-			CertCloseStore(certificateStore, 0);
-			return certificatesAdded;
-		}
+			LPSTR serverUsage = const_cast<LPSTR>(szOID_PKIX_KP_SERVER_AUTH);
+			CERT_CHAIN_PARA chainParameters{ sizeof(chainParameters) };
+			chainParameters.RequestedUsage.Usage = { 1, &serverUsage };
 
-		void LoadWindowsTrustedRoots(SSL_CTX* sslContext)
-		{
-			const std::size_t rootsLoaded =
-				AddWindowsRootStoreToContext(sslContext, CERT_SYSTEM_STORE_LOCAL_MACHINE)
-				+ AddWindowsRootStoreToContext(sslContext, CERT_SYSTEM_STORE_CURRENT_USER);
-			if (rootsLoaded == 0)
-				throw std::runtime_error("Unable to load trusted certificates from the Windows ROOT stores");
+			bool trusted = false;
+			PCCERT_CHAIN_CONTEXT chain = nullptr;
+			if (serverCertificate != nullptr && CertGetCertificateChain(
+				nullptr, serverCertificate, nullptr, certificateStore, &chainParameters, 0, nullptr, &chain))
+			{
+				trusted = chain->TrustStatus.dwErrorStatus == CERT_TRUST_NO_ERROR;
+				CertFreeCertificateChain(chain);
+			}
+
+			CertFreeCertificateContext(serverCertificate);
+			CertCloseStore(certificateStore, 0);
+
+			if (!trusted)
+				X509_STORE_CTX_set_error(storeContext, X509_V_ERR_CERT_UNTRUSTED);
+			return trusted;
 		}
 
 		class SSLRuntime final
@@ -127,10 +116,7 @@ namespace API
 				params.loadDefaultCAs = false;
 
 				context_ = new Poco::Net::Context(Poco::Net::Context::TLS_CLIENT_USE, params);
-				LoadWindowsTrustedRoots(context_->sslContext());
-				Poco::SharedPtr<Poco::Net::InvalidCertificateHandler> certificateHandler =
-					new Poco::Net::RejectCertificateHandler(false);
-				context_->setInvalidCertificateHandler(certificateHandler);
+				SSL_CTX_set_cert_verify_callback(context_->sslContext(), VerifyCertificateChain, nullptr);
 			}
 
 			Poco::Net::Context::Ptr GetContext() const
